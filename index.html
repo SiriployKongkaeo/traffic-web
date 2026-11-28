@@ -419,8 +419,11 @@
       renderAll();
       openPop(newObj.id);
     }
-    window.onload = initMap;
-    setInterval(loadData, 30000);
+    window.onload = function() {
+      initMap();
+      loadData(); // สั่งดึงข้อมูลจาก Google Sheets ทันทีที่เปิดเว็บในทุกอุปกรณ์
+    };
+    setInterval(loadData, 15000);
   </script>
 </body>
 </html>
