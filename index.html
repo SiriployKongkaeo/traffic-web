@@ -304,12 +304,18 @@
         }
       });
     }
-    async function loadData() {
+       async function loadData() {
+      if (!SHEET_URL || !SHEET_URL.startsWith("http")) return;
       try {
-        const res = await fetch(SHEET_URL);
-        reports = await res.json();
-        renderAll();
-      } catch (e) { console.log("กำลังรอเชื่อมต่อฐานข้อมูล..."); }
+        const res = await fetch(SHEET_URL + "?t=" + Date.now());
+        const serverData = await res.json();
+        if (Array.isArray(serverData) && serverData.length > 0) {
+          reports = serverData;
+          renderAll();
+        }
+      } catch (e) { 
+        console.log("รอการดึงข้อมูลจากชีต:", e); 
+      }
     }
     function vote(id) {
       const idx = reports.findIndex(r => String(r.id) === String(id)); if (idx === -1) return;
@@ -414,7 +420,7 @@
       openPop(newObj.id);
     }
     window.onload = initMap;
-    setInterval(loadData, 15000);
+    setInterval(loadData, 30000);
   </script>
 </body>
 </html>
