@@ -13,6 +13,11 @@
     .search-box { flex: 1; max-width: 400px; position: relative; }
     .search-box input { width: 100%; padding: 8px 12px 8px 34px; border-radius: 20px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; outline: none; }
     .search-box span { position: absolute; left: 12px; top: 8px; font-size: 13px; color: #94a3b8; }
+        <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่ หรือจุดเสี่ยง..." oninput="handleSearch(this.value)">
+      <div class="search-results" id="searchResults"></div>
+    </div>
     .gps-btn { font-size: 13px; background: #334155; color: #fff; padding: 7px 12px; border-radius: 20px; border: 1px solid #475569; cursor: pointer; white-space: nowrap; }
     .gps-btn.active { background: #065f46; border-color: #10b981; }
     .gps-btn.denied { background: #991b1b; border-color: #ef4444; }
@@ -88,7 +93,11 @@
 <body>
   <header class="navbar">
     <div class="brand">🚦 รายงานจุดเสี่ยงจราจร</div>
-    <div class="search-box"><span>🔍</span><input type="text" id="searchInput" placeholder="ค้นหาชื่อสถานที่, ถนน..." oninput="renderAll()"></div>
+        <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่ หรือจุดเสี่ยง..." oninput="handleSearch(this.value)">
+      <div class="search-results" id="searchResults"></div>
+    </div>
     <button class="gps-btn" id="gpsBtn" onclick="requestGPS()">📍 <span id="gpsText">เปิดตำแหน่ง</span></button>
   </header>
 
@@ -186,13 +195,61 @@
     let uLat = 13.7563, uLng = 100.5018, selRad = 10, imgData = "";
     let reports = [], map;
 
+        // 1. แก้ไขฟังก์ชัน initMap() เดิมให้รับผลลัพธ์การค้นหาจาก Longdo Map ได้
     function initMap() {
       if (typeof longdo === 'undefined') return;
       map = new longdo.Map({ placeholder: document.getElementById('map') });
       map.location({ lon: uLng, lat: uLat }, true);
       map.zoom(12, true);
+      
+      // รับผลลัพธ์การค้นหาสถานที่จาก Longdo Map
+      map.Event.bind('search', function(result) {
+        const resBox = document.getElementById('searchResults');
+        resBox.innerHTML = '';
+        if (!result || !result.data || result.data.length === 0) {
+          resBox.innerHTML = '<div class="search-item" style="color:#94a3b8;">ไม่พบสถานที่นี้บนแผนที่</div>';
+          return;
+        }
+        result.data.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'search-item';
+          div.innerHTML = `<b>📍 ${item.name}</b><small>${item.address || ''}</small>`;
+          div.onclick = () => {
+            map.location({ lon: item.lon, lat: item.lat }, true);
+            map.zoom(15, true);
+            resBox.style.display = 'none';
+            document.getElementById('searchInput').value = item.name;
+          };
+          resBox.appendChild(div);
+        });
+      });
+
       loadData();
     }
+
+    // 2. เพิ่มฟังก์ชัน handleSearch() ต่อจาก initMap() เพื่อค้นหาทั้งรายการจุดเสี่ยงและสถานที่บนแผนที่
+    let searchTimer;
+    function handleSearch(val) {
+      renderAll(); // กรองรายการจุดเสี่ยงฝั่งซ้ายตามเดิม
+      const resBox = document.getElementById('searchResults');
+      clearTimeout(searchTimer);
+      if (val.trim().length < 2) {
+        resBox.style.display = 'none';
+        return;
+      }
+      resBox.style.display = 'block';
+      resBox.innerHTML = '<div class="search-item" style="color:#64748b;">กำลังค้นหาสถานที่...</div>';
+      searchTimer = setTimeout(() => {
+        if (map) map.Search.search(val.trim(), { limit: 6 });
+      }, 500);
+    }
+
+    // ซ่อนกล่องค้นหาเมื่อคลิกพื้นที่อื่น
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-box')) {
+        document.getElementById('searchResults').style.display = 'none';
+      }
+    });
 
     function setView(m, b) {
       document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
