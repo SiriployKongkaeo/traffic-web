@@ -359,19 +359,64 @@
       };
       rd.readAsDataURL(f);
     }
-    function submitReport(e) {
-      e.preventDefault(); if (!imgData) return alert("กรุณาใส่รูปภาพก่อนส่ง");
-      const t = document.getElementById('repType').value, now = new Date();
+        function submitReport(e) {
+      e.preventDefault(); 
+      if (!imgData) return alert("กรุณาเลือกรูปภาพสถานการณ์จริงก่อนกดส่งครับ");
+
+      // ดึงพิกัดจากจุดกึ่งกลางแผนที่ปัจจุบัน (จุดที่คุณเพิ่งค้นหาหรือเลื่อนไปดู)
+      let pinLat = uLat;
+      let pinLng = uLng;
+      if (map && typeof map.location === 'function') {
+        const currentCenter = map.location();
+        if (currentCenter && currentCenter.lat && currentCenter.lon) {
+          pinLat = currentCenter.lat;
+          pinLng = currentCenter.lon;
+        }
+      }
+
+      const t = document.getElementById('repType').value;
+      const now = new Date();
       const newObj = {
-        id: Date.now(), rep: document.getElementById('repName').value, place: document.getElementById('repPlace').value,
-        type: t, sub: t === 'การจราจรติดขัด' ? document.getElementById('repSub').value : '',
-        detail: document.getElementById('repDetail').value,
+        id: Date.now(), 
+        rep: document.getElementById('repName').value.trim(), 
+        place: document.getElementById('repPlace').value.trim(),
+        type: t, 
+        sub: t === 'การจราจรติดขัด' ? document.getElementById('repSub').value : '',
+        detail: document.getElementById('repDetail').value.trim(),
         dt: now.toLocaleDateString('th-TH', {day:'numeric',month:'short',year:'numeric'}) + ' ' + now.toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'}) + ' น.',
-        img: imgData, lat: uLat, lng: uLng, px: 50, py: 50, votes: []
+        img: imgData, 
+        lat: pinLat, 
+        lng: pinLng, 
+        px: 50, 
+        py: 50, 
+        votes: []
       };
+
       reports.unshift(newObj);
-      fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ action: "add", data: newObj }) });
-      e.target.reset(); imgData = ""; document.getElementById('imgPrev').style.display = 'none'; closeModal('reportModal'); renderAll();
+
+      if (SHEET_URL && SHEET_URL.startsWith("http")) {
+        fetch(SHEET_URL, { 
+          method: "POST", 
+          body: JSON.stringify({ action: "add", data: newObj }) 
+        }).catch(err => console.error("ส่งข้อมูลไม่สำเร็จ:", err));
+      }
+
+      // ลบหมุดค้นหาสีน้ำเงินออก (ถ้ามี) เพื่อไม่ให้บังหมุดจุดเสี่ยงที่ปักใหม่
+      if (searchMarker && map) { map.Overlays.remove(searchMarker); searchMarker = null; }
+
+      e.target.reset(); 
+      imgData = ""; 
+      document.getElementById('imgPrev').style.display = 'none'; 
+      closeModal('reportModal'); 
+
+      // เปลี่ยนตัวกรองเป็น "ทั้งหมด" อัตโนมัติ เพื่อให้เห็นหมุดและรายการที่เพิ่งส่งทันที
+      selRad = 9999;
+      document.querySelectorAll('.radius-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === 3);
+      });
+
+      renderAll();
+      openPop(newObj.id);
     }
     window.onload = initMap;
     setInterval(loadData, 15000);
