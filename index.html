@@ -363,10 +363,10 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxW = 400;
+          const maxW = 280;
           canvas.width = maxW; canvas.height = img.height * (maxW / img.width);
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          imgData = canvas.toDataURL('image/jpeg', 0.6);
+          imgData = canvas.toDataURL('image/jpeg', 0.5);
           prev.src = imgData; prev.style.display = 'block';
         };
         img.src = ev.target.result;
@@ -431,7 +431,7 @@
       initMap();
       loadData(); // สั่งดึงข้อมูลจาก Google Sheets ทันทีที่เปิดเว็บในทุกอุปกรณ์
     };
-    setInterval(loadData, 15000);
+    setInterval(loadData, 5000);
   </script>
 </body>
 </html>
