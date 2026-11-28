@@ -180,7 +180,9 @@
       </form>
     </div>
   </div>
-  <script>
+   <script>
+    const SHEET_URL = "วาง_URL_ของ_GOOGLE_APPS_SCRIPT_ที่นี่";
+
     let devId = localStorage.getItem('dev_id') || ('d_' + Math.random().toString(36).substr(2, 9));
     localStorage.setItem('dev_id', devId);
     let uLat = 13.7563, uLng = 100.5018, selRad = 10, imgData = "";
@@ -209,39 +211,48 @@
       const list = document.getElementById('incidentList'), pins = document.getElementById('pinsLayer');
       const kw = document.getElementById('searchInput').value.trim().toLowerCase();
       list.innerHTML = ''; pins.innerHTML = '';
-      const arr = reports.map(r => ({ ...r, d: getDist(uLat, uLng, r.lat, r.lng) }))
-        .filter(r => r.d <= selRad && (r.place.toLowerCase().includes(kw) || r.type.toLowerCase().includes(kw)))
+      const arr = reports.map(r => ({ ...r, d: getDist(uLat, uLng, Number(r.lat), Number(r.lng)) }))
+        .filter(r => r.d <= selRad && (String(r.place).toLowerCase().includes(kw) || String(r.type).toLowerCase().includes(kw)))
         .sort((a, b) => a.d - b.d);
       document.getElementById('countBadge').innerText = `${arr.length} รายการ`;
       if (!arr.length) { list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก</div>`; return; }
       arr.forEach(r => {
         const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
-        const dTxt = r.d < 1 ? `${Math.round(r.d*1000)} ม.` : `${r.d.toFixed(1)} กม.`, voted = r.votes.includes(devId);
+        const dTxt = r.d < 1 ? `${Math.round(r.d*1000)} ม.` : `${r.d.toFixed(1)} กม.`, voted = (r.votes || []).includes(devId);
         list.innerHTML += `<div class="card"><img src="${r.img}" class="card-img" onclick="openPop(${r.id})"><div class="card-body">
           <div class="card-top"><span class="badge ${st.cls}">${st.ic} ${lbl}</span><span class="dist-tag">ห่าง ${dTxt}</span></div>
           <div class="card-title" onclick="openPop(${r.id})">${r.place}</div><div class="card-desc">${r.detail||'-'}</div>
           <div class="card-meta"><span>👤 ${r.rep}</span><span>🕒 ${r.dt}</span></div>
-          <div class="vote-box"><span>แก้ไขแล้ว? (${r.votes.length}/10)</span>
+          <div class="vote-box"><span>แก้ไขแล้ว? (${(r.votes||[]).length}/10)</span>
           <button class="vote-btn ${voted?'voted':''}" onclick="vote(${r.id})" ${voted?'disabled':''}>${voted?'✓ โหวตแล้ว':'👍 สิ้นสุดเหตุการณ์'}</button></div>
         </div></div>`;
         pins.innerHTML += `<div class="pin" style="left:${r.px}%;top:${r.py}%;" onclick="openPop(${r.id})">
           <div class="pin-icon" style="background:${st.col};"><span>${st.ic}</span></div><div class="pin-label">${r.place}</div></div>`;
       });
     }
+    async function loadData() {
+      try {
+        const res = await fetch(SHEET_URL);
+        reports = await res.json();
+        renderAll();
+      } catch (e) { console.log("กำลังรอเชื่อมต่อฐานข้อมูล..."); }
+    }
     function vote(id) {
-      const idx = reports.findIndex(r => r.id === id); if (idx === -1) return;
+      const idx = reports.findIndex(r => String(r.id) === String(id)); if (idx === -1) return;
       if (!reports[idx].votes.includes(devId)) reports[idx].votes.push(devId);
-      if (reports[idx].votes.length >= 10) { alert("ครบ 10 โหวตแล้ว! ระบบลบรายการนี้ออกจากแผนที่เรียบร้อย"); reports.splice(idx, 1); closePopup(); }
+      const isDone = reports[idx].votes.length >= 10;
+      fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ action: isDone ? "delete" : "vote", id: id, votes: reports[idx].votes }) });
+      if (isDone) { alert("ครบ 10 โหวตแล้ว! ระบบลบรายการนี้ออกจากแผนที่เรียบร้อย"); reports.splice(idx, 1); closePopup(); }
       renderAll();
     }
     function openPop(id) {
-      const r = reports.find(x => x.id === id); if (!r) return;
+      const r = reports.find(x => String(x.id) === String(id)); if (!r) return;
       const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
       document.getElementById('popImg').src = r.img;
       document.getElementById('popBadge').innerHTML = `<span class="badge ${st.cls}">${st.ic} ${lbl}</span>`;
       document.getElementById('popLoc').innerText = r.place;
       document.getElementById('popDesc').innerText = r.detail || '-';
-      document.getElementById('popMeta').innerText = `👤 โดย: ${r.rep} | 🕒 ${r.dt} | โหวตจบ: ${r.votes.length}/10`;
+      document.getElementById('popMeta').innerText = `👤 โดย: ${r.rep} | 🕒 ${r.dt} | โหวตจบ: ${(r.votes||[]).length}/10`;
       document.getElementById('pinPopup').classList.add('active');
     }
     function closePopup() { document.getElementById('pinPopup').classList.remove('active'); }
@@ -255,22 +266,39 @@
     }
     function previewImg(e) {
       const f = e.target.files[0], prev = document.getElementById('imgPrev');
-      if (f) { const rd = new FileReader(); rd.onload = ev => { imgData = ev.target.result; prev.src = imgData; prev.style.display = 'block'; }; rd.readAsDataURL(f); }
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 400;
+          canvas.width = maxW; canvas.height = img.height * (maxW / img.width);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          imgData = canvas.toDataURL('image/jpeg', 0.6);
+          prev.src = imgData; prev.style.display = 'block';
+        };
+        img.src = ev.target.result;
+      };
+      rd.readAsDataURL(f);
     }
     function submitReport(e) {
       e.preventDefault(); if (!imgData) return alert("กรุณาใส่รูปภาพก่อนส่ง");
       const t = document.getElementById('repType').value, now = new Date();
-      reports.unshift({
+      const newObj = {
         id: Date.now(), rep: document.getElementById('repName').value, place: document.getElementById('repPlace').value,
         type: t, sub: t === 'การจราจรติดขัด' ? document.getElementById('repSub').value : '',
         detail: document.getElementById('repDetail').value,
         dt: now.toLocaleDateString('th-TH', {day:'numeric',month:'short',year:'numeric'}) + ' ' + now.toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'}) + ' น.',
         img: imgData, lat: uLat + (Math.random()-0.5)*0.02, lng: uLng + (Math.random()-0.5)*0.02,
         px: Math.floor(Math.random()*50)+25, py: Math.floor(Math.random()*50)+25, votes: []
-      });
+      };
+      reports.unshift(newObj);
+      fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ action: "add", data: newObj }) });
       e.target.reset(); imgData = ""; document.getElementById('imgPrev').style.display = 'none'; closeModal('reportModal'); renderAll();
     }
-    renderAll();
+    loadData();
+    setInterval(loadData, 15000);
   </script>
 </body>
 </html>
