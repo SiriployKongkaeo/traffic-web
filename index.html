@@ -184,12 +184,7 @@
     let devId = localStorage.getItem('dev_id') || ('d_' + Math.random().toString(36).substr(2, 9));
     localStorage.setItem('dev_id', devId);
     let uLat = 13.7563, uLng = 100.5018, selRad = 10, imgData = "";
-    const svg1 = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='400' height='200'><rect width='400' height='200' fill='%23fef3c7'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='%23b45309'>🚗 ภาพการจราจรติดขัด</text></svg>";
-    const svg2 = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='400' height='200'><rect width='400' height='200' fill='%23fee2e2'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='%23b91c1c'>🕳️ ภาพถนนชำรุด</text></svg>";
-    let reports = [
-      { id: 1, rep: "คุณสมชาย", place: "แยกอโศก-สุขุมวิท", type: "การจราจรติดขัด", sub: "ติดมาก", detail: "รถสะสมเต็มทุกช่องทาง", dt: "28 พ.ย. 2569 19:45 น.", img: svg1, lat: 13.738, lng: 100.560, px: 48, py: 55, votes: ["1","2","3","4","5","6","7","8","9"] },
-      { id: 2, rep: "คุณวิภา", place: "ถนนรัชดาภิเษก ซอย 32", type: "ถนนชำรุด", sub: "", detail: "ฝาท่อระบายน้ำทรุดตัว เลนซ้าย", dt: "28 พ.ย. 2569 18:30 น.", img: svg2, lat: 13.815, lng: 100.575, px: 62, py: 32, votes: ["1","2"] }
-    ];
+    let reports = [];
 
     function setView(m, b) {
       document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
