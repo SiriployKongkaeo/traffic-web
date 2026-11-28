@@ -359,11 +359,10 @@
       };
       rd.readAsDataURL(f);
     }
-        function submitReport(e) {
+    function submitReport(e) {
       e.preventDefault(); 
       if (!imgData) return alert("กรุณาเลือกรูปภาพสถานการณ์จริงก่อนกดส่งครับ");
 
-      // ดึงพิกัดจากจุดกึ่งกลางแผนที่ปัจจุบัน (จุดที่คุณเพิ่งค้นหาหรือเลื่อนไปดู)
       let pinLat = uLat;
       let pinLng = uLng;
       if (map && typeof map.location === 'function') {
@@ -401,15 +400,16 @@
         }).catch(err => console.error("ส่งข้อมูลไม่สำเร็จ:", err));
       }
 
-      // ลบหมุดค้นหาสีน้ำเงินออก (ถ้ามี) เพื่อไม่ให้บังหมุดจุดเสี่ยงที่ปักใหม่
-      if (searchMarker && map) { map.Overlays.remove(searchMarker); searchMarker = null; }
+      if (typeof searchMarker !== 'undefined' && searchMarker && map) { 
+        map.Overlays.remove(searchMarker); 
+        searchMarker = null; 
+      }
 
       e.target.reset(); 
       imgData = ""; 
       document.getElementById('imgPrev').style.display = 'none'; 
       closeModal('reportModal'); 
 
-      // เปลี่ยนตัวกรองเป็น "ทั้งหมด" อัตโนมัติ เพื่อให้เห็นหมุดและรายการที่เพิ่งส่งทันที
       selRad = 9999;
       document.querySelectorAll('.radius-btn').forEach((btn, idx) => {
         btn.classList.toggle('active', idx === 3);
