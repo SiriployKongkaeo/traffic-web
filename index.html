@@ -5,188 +5,277 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ระบบรายงานจุดเสี่ยงและสภาพจราจร</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body, html { height: 100dvh; width: 100%; overflow: hidden; background-color: #f1f5f9; color: #1e293b; }
-
-    /* 1. แถบเมนูด้านบน (Navbar + ช่องค้นหา) */
-    .navbar {
-      position: fixed; top: 0; left: 0; right: 0; min-height: 64px;
-      background: #0f172a; color: white; display: flex; align-items: center;
-      justify-content: space-between; padding: 10px 20px; z-index: 100; gap: 12px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: bold; white-space: nowrap; }
-    
-    /* ช่องค้นหาชื่อสถานที่ */
-    .search-box {
-      flex: 1; max-width: 440px; position: relative; display: flex; align-items: center;
-    }
-    .search-box input {
-      width: 100%; padding: 9px 14px 9px 36px; border-radius: 20px; border: 1px solid #334155;
-      background: #1e293b; color: white; font-size: 14px; outline: none; transition: 0.2s;
-    }
-    .search-box input:focus { border-color: #38bdf8; background: #0f172a; }
-    .search-box span { position: absolute; left: 12px; font-size: 14px; color: #94a3b8; }
-
-    .nav-actions { display: flex; align-items: center; gap: 8px; }
-    .gps-btn {
-      font-size: 13px; background: #334155; color: white; padding: 8px 14px; border-radius: 20px;
-      border: 1px solid #475569; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+    body, html { height: 100dvh; width: 100%; overflow: hidden; background: #f1f5f9; color: #1e293b; }
+    .navbar { position: fixed; top: 0; left: 0; right: 0; min-height: 60px; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; z-index: 100; gap: 10px; }
+    .brand { font-size: 17px; font-weight: bold; white-space: nowrap; }
+    .search-box { flex: 1; max-width: 400px; position: relative; }
+    .search-box input { width: 100%; padding: 8px 12px 8px 34px; border-radius: 20px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; outline: none; }
+    .search-box span { position: absolute; left: 12px; top: 8px; font-size: 13px; color: #94a3b8; }
+    .gps-btn { font-size: 13px; background: #334155; color: #fff; padding: 7px 12px; border-radius: 20px; border: 1px solid #475569; cursor: pointer; white-space: nowrap; }
     .gps-btn.active { background: #065f46; border-color: #10b981; }
     .gps-btn.denied { background: #991b1b; border-color: #ef4444; }
-
-    /* แถบสลับมุมมองบนมือถือ (ซ่อนบนคอมพิวเตอร์) */
-    .mobile-view-tabs {
-      display: none; position: fixed; top: 106px; left: 0; right: 0; height: 42px;
-      background: #1e293b; border-top: 1px solid #334155; z-index: 95; padding: 4px 12px; gap: 8px;
-    }
-    .view-tab-btn {
-      flex: 1; border: none; border-radius: 8px; background: transparent; color: #cbd5e1;
-      font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.15s;
-    }
-    .view-tab-btn.active { background: #38bdf8; color: #0f172a; }
-
-    /* โครงสร้างหลักแบ่งซ้าย-ขวา */
-    .main-container {
-      display: flex; position: absolute; top: 64px; bottom: 0; left: 0; right: 0;
-    }
-
-    /* 2. แถบด้านซ้าย: รายการจุดเสี่ยง */
-    .sidebar {
-      width: 400px; background: #ffffff; border-right: 1px solid #cbd5e1;
-      display: flex; flex-direction: column; z-index: 50; box-shadow: 2px 0 12px rgba(0,0,0,0.06);
-      transition: all 0.25s ease;
-    }
-    .sidebar-header {
-      padding: 14px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
-    }
-    .sidebar-header h2 { font-size: 16px; color: #0f172a; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-    
-    /* เมนูตัวเลือกระยะทาง 10, 20, 30 กม. */
-    .radius-filter { display: flex; gap: 6px; margin-top: 8px; }
-    .radius-btn {
-      flex: 1; padding: 7px 0; font-size: 12px; font-weight: bold; border-radius: 6px;
-      border: 1px solid #cbd5e1; background: white; color: #475569; cursor: pointer; transition: 0.15s;
-    }
-    .radius-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
-
-    .incident-list {
-      flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    /* การ์ดรายการแต่ละจุด */
-    .incident-card {
-      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.04); transition: 0.2s; flex-shrink: 0;
-    }
-    .incident-card:hover { border-color: #94a3b8; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-    .card-img { width: 100%; height: 150px; object-fit: cover; background: #e2e8f0; display: block; cursor: pointer; }
+    .mobile-tabs { display: none; position: fixed; top: 98px; left: 0; right: 0; height: 40px; background: #1e293b; z-index: 95; padding: 4px 12px; gap: 8px; }
+    .tab-btn { flex: 1; border: none; border-radius: 6px; background: transparent; color: #cbd5e1; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .tab-btn.active { background: #38bdf8; color: #0f172a; }
+    .main-container { display: flex; position: absolute; top: 60px; bottom: 0; left: 0; right: 0; }
+    .sidebar { width: 390px; background: #fff; border-right: 1px solid #cbd5e1; display: flex; flex-direction: column; z-index: 50; }
+    .sidebar-header { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .sidebar-header h2 { font-size: 15px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .radius-filter { display: flex; gap: 5px; margin-top: 6px; }
+    .radius-btn { flex: 1; padding: 6px 0; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; }
+    .radius-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .incident-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); flex-shrink: 0; }
+    .card-img { width: 100%; height: 140px; object-fit: cover; display: block; cursor: pointer; background: #e2e8f0; }
     .card-body { padding: 12px; }
     .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; flex-wrap: wrap; }
-    
-    .badge-type { font-size: 12px; font-weight: bold; padding: 3px 8px; border-radius: 6px; }
-    .type-traffic { background: #fef3c7; color: #b45309; }
-    .type-damaged { background: #fee2e2; color: #b91c1c; }
-    .type-repair { background: #ffedd5; color: #c2410c; }
-    .type-obstacle { background: #f3e8ff; color: #7e22ce; }
-
-    .distance-tag { font-size: 12px; font-weight: bold; color: #0f172a; background: #f1f5f9; padding: 3px 8px; border-radius: 12px; white-space: nowrap; }
-    .card-title { font-size: 15px; font-weight: bold; color: #0f172a; margin-bottom: 4px; cursor: pointer; }
+    .badge { font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 6px; }
+    .t-traffic { background: #fef3c7; color: #b45309; }
+    .t-damaged { background: #fee2e2; color: #b91c1c; }
+    .t-repair { background: #ffedd5; color: #c2410c; }
+    .t-obstacle { background: #f3e8ff; color: #7e22ce; }
+    .dist-tag { font-size: 11px; font-weight: bold; background: #f1f5f9; padding: 3px 8px; border-radius: 10px; }
+    .card-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; cursor: pointer; }
     .card-title:hover { color: #2563eb; text-decoration: underline; }
-    .card-desc { font-size: 13px; color: #475569; margin-bottom: 8px; line-height: 1.4; }
-    .card-meta { font-size: 11px; color: #64748b; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; border-top: 1px solid #f1f5f9; padding-top: 8px; margin-bottom: 8px; }
-
-    /* ส่วนโหวตปิดเหตุการณ์ */
-    .vote-section {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      background: #f8fafc; padding: 8px 10px; border-radius: 8px; border: 1px solid #e2e8f0;
-    }
-    .vote-info { font-size: 12px; color: #334155; font-weight: bold; }
-    .vote-btn {
-      background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px;
-      font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.15s; white-space: nowrap;
-    }
-    .vote-btn:hover { background: #059669; }
+    .card-desc { font-size: 13px; color: #475569; margin-bottom: 8px; }
+    .card-meta { font-size: 11px; color: #64748b; display: flex; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid #f1f5f9; padding-top: 6px; margin-bottom: 8px; }
+    .vote-box { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 7px 10px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 12px; font-weight: bold; }
+    .vote-btn { background: #10b981; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
     .vote-btn.voted { background: #94a3b8; cursor: not-allowed; }
-
-    /* 3. พื้นที่แผนที่ด้านขวา */
-    .map-area {
-      flex: 1; position: relative; background-color: #cbd5e1;
-      background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 24px 24px;
-      overflow: hidden;
-    }
-    .map-embed-layer {
-      position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
-    }
-    .map-embed-layer iframe { width: 100%; height: 100%; border: none; }
-    .map-guide-box {
-      background: rgba(255,255,255,0.92); padding: 20px; border-radius: 12px; text-align: center;
-      border: 2px dashed #64748b; color: #475569; max-width: 85%; pointer-events: none;
-    }
-
-    /* เลเยอร์หมุดปักบนแผนที่ */
+    .map-area { flex: 1; position: relative; background: #cbd5e1 radial-gradient(#94a3b8 1px, transparent 1px); background-size: 24px 24px; overflow: hidden; }
+    .map-embed { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; }
+    .map-embed iframe { width: 100%; height: 100%; border: none; }
+    .map-guide { background: rgba(255,255,255,0.9); padding: 18px; border-radius: 12px; text-align: center; border: 2px dashed #64748b; color: #475569; max-width: 85%; pointer-events: none; }
     .pins-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
-    .map-pin {
-      position: absolute; transform: translate(-50%, -100%); pointer-events: auto;
-      cursor: pointer; transition: transform 0.2s; display: flex; flex-direction: column; align-items: center;
-    }
-    .map-pin:hover { transform: translate(-50%, -110%) scale(1.1); z-index: 20; }
-    .pin-icon {
-      width: 38px; height: 38px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-      display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.3);
-      border: 2px solid white;
-    }
-    .pin-icon span { transform: rotate(45deg); font-size: 18px; }
-    .pin-label {
-      background: rgba(15, 23, 42, 0.85); color: white; font-size: 11px; padding: 2px 6px;
-      border-radius: 4px; margin-top: 4px; white-space: nowrap; font-weight: bold;
-    }
-
-    /* หน้าต่างแสดงรายละเอียดหมุดบนแผนที่ */
-    .pin-popup {
-      display: none; position: absolute; top: 16px; right: 16px; width: 320px; max-width: calc(100% - 32px);
-      background: white; border-radius: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
-      z-index: 30; overflow: hidden; border: 1px solid #cbd5e1;
-    }
-    .pin-popup.active { display: block; animation: fadeIn 0.2s ease; }
-    .popup-header {
-      display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
-      background: #0f172a; color: white; font-size: 14px; font-weight: bold;
-    }
-    .close-popup-btn {
-      background: #ef4444; color: white; border: none; width: 28px; height: 28px;
-      border-radius: 50%; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;
-    }
-    .close-popup-btn:hover { background: #dc2626; }
-    .popup-img { width: 100%; height: 150px; object-fit: cover; }
-    .popup-content { padding: 14px; }
-
-    /* ปุ่มกดรายงานเหตุการณ์ */
-    .report-fab {
-      position: fixed; bottom: 24px; right: 24px; background: #ef4444; color: white;
-      border: none; padding: 14px 24px; font-size: 15px; font-weight: bold; border-radius: 50px;
-      cursor: pointer; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.45); z-index: 90;
-      display: flex; align-items: center; gap: 8px; transition: 0.2s;
-    }
-    .report-fab:hover { background: #dc2626; transform: scale(1.04); }
-
-    /* หน้าต่าง Modal */
-    .modal-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
-      z-index: 200; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(2px);
-    }
-    .modal-overlay.active { display: flex; }
-    .modal-box {
-      background: white; width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto;
-      border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-    }
-    .modal-box h2 { font-size: 18px; color: #0f172a; margin-bottom: 14px; }
+    .pin { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .pin-icon { width: 36px; height: 36px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.3); border: 2px solid #fff; }
+    .pin-icon span { transform: rotate(45deg); font-size: 17px; }
+    .pin-label { background: rgba(15,23,42,0.85); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-top: 4px; white-space: nowrap; font-weight: bold; }
+    .pin-popup { display: none; position: absolute; top: 16px; right: 16px; width: 310px; max-width: calc(100% - 32px); background: #fff; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); z-index: 30; overflow: hidden; border: 1px solid #cbd5e1; }
+    .pin-popup.active { display: block; }
+    .popup-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0f172a; color: #fff; font-size: 14px; font-weight: bold; }
+    .close-btn { background: #ef4444; color: #fff; border: none; width: 26px; height: 26px; border-radius: 50%; font-weight: bold; cursor: pointer; }
+    .popup-img { width: 100%; height: 140px; object-fit: cover; }
+    .popup-body { padding: 12px; }
+    .fab-btn { position: fixed; bottom: 20px; right: 20px; background: #ef4444; color: #fff; border: none; padding: 13px 22px; font-size: 15px; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 15px rgba(239,68,68,0.45); z-index: 90; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal.active { display: flex; }
+    .modal-box { background: #fff; width: 100%; max-width: 420px; max-height: 88dvh; overflow-y: auto; border-radius: 14px; padding: 20px; }
     .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 13px; color: #334155; margin-bottom: 5px; font-weight: bold; }
-    .form-group label span.req { color: #ef4444; }
-    /* กำหนด font-size: 16px ในช่องกรอกข้อมูลเพื่อป้องกันมือถือ iOS ซูมอัตโนมัติ */
-    .form-group input[type="text"], .form-group select, .form-group textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px;
+    .form-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
+    .char-cnt { text-align: right; font-size: 11px; color: #64748b; margin-top: 2px; }
+    .img-prev { width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px; margin-top: 8px; display: none; border: 1px solid #cbd5e1; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-sec { flex: 1; padding: 11px; background: #e2e8f0; color: #475569; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .btn-pri { flex: 1; padding: 11px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    @media (max-width: 768px) {
+      .navbar { flex-wrap: wrap; height: auto; }
+      .search-box { order: 3; flex-basis: 100%; max-width: 100%; }
+      .mobile-tabs { display: flex; }
+      .main-container { top: 138px; flex-direction: column; }
+      .sidebar, .map-area { width: 100%; height: 50%; border-right: none; border-bottom: 2px solid #cbd5e1; }
+      .main-container.m-map .sidebar { display: none; }
+      .main-container.m-map .map-area { height: 100%; }
+      .main-container.m-list .map-area { display: none; }
+      .main-container.m-list .sidebar { height: 100%; }
+      .pin-popup { top: 10px; left: 10px; right: 10px; width: auto; max-width: none; }
     }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">🚦 รายงานจุดเสี่ยงจราจร</div>
+    <div class="search-box"><span>🔍</span><input type="text" id="searchInput" placeholder="ค้นหาชื่อสถานที่, ถนน..." oninput="renderAll()"></div>
+    <button class="gps-btn" id="gpsBtn" onclick="requestGPS()">📍 <span id="gpsText">เปิดตำแหน่ง</span></button>
+  </header>
+
+  <div class="mobile-tabs">
+    <button class="tab-btn active" onclick="setView('split', this)">📱 แสดงคู่กัน</button>
+    <button class="tab-btn" onclick="setView('map', this)">🗺️ แผนที่</button>
+    <button class="tab-btn" onclick="setView('list', this)">📋 รายการ</button>
+  </div>
+
+  <div class="main-container" id="mainContainer">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2><span>⚠️ จุดเสี่ยงใกล้คุณ</span><span id="countBadge" style="font-size:12px;background:#e2e8f0;padding:2px 8px;border-radius:10px;">0 รายการ</span></h2>
+        <div class="radius-filter">
+          <button class="radius-btn active" onclick="setRadius(10, this)">10 กม.</button>
+          <button class="radius-btn" onclick="setRadius(20, this)">20 กม.</button>
+          <button class="radius-btn" onclick="setRadius(30, this)">30 กม.</button>
+          <button class="radius-btn" onclick="setRadius(9999, this)">ทั้งหมด</button>
+        </div>
+      </div>
+      <div class="incident-list" id="incidentList"></div>
+    </aside>
+
+    <main class="map-area">
+      <div class="map-embed">
+        <div class="map-guide"><h3>🗺️ พื้นที่แสดงผลแผนที่</h3><p style="font-size:13px;margin-top:6px;">นำโค้ด &lt;iframe&gt; แผนที่มาวางแทนที่ตรงนี้</p></div>
+      </div>
+      <div class="pins-layer" id="pinsLayer"></div>
+      <div class="pin-popup" id="pinPopup">
+        <div class="popup-head"><span id="popTitle">รายละเอียด</span><button class="close-btn" onclick="closePopup()">✕</button></div>
+        <img id="popImg" class="popup-img" src="">
+        <div class="popup-body">
+          <div id="popBadge" style="margin-bottom:6px;"></div>
+          <h3 id="popLoc" style="font-size:16px;margin-bottom:4px;"></h3>
+          <p id="popDesc" style="font-size:13px;color:#475569;margin-bottom:8px;"></p>
+          <div id="popMeta" style="font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <button class="fab-btn" onclick="openModal('reportModal')">📢 รายงานจุดเสี่ยง</button>
+
+  <div class="modal active" id="gpsModal">
+    <div class="modal-box" style="text-align:center;">
+      <div style="font-size:40px;margin-bottom:8px;">📍</div>
+      <h2 style="margin-bottom:10px;">ขออนุญาตเปิดตำแหน่งปัจจุบัน</h2>
+      <p style="font-size:14px;color:#475569;margin-bottom:16px;">เพื่อคำนวณระยะห่างจุดเสี่ยง 10, 20, 30 กม. จากตำแหน่งของคุณ</p>
+      <div class="modal-btns">
+        <button class="btn-sec" onclick="closeModal('gpsModal')">ข้ามไปก่อน</button>
+        <button class="btn-pri" onclick="closeModal('gpsModal');requestGPS();">อนุญาตเปิดตำแหน่ง</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="reportModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2>📢 รายงานเหตุการณ์</h2><button class="close-btn" onclick="closeModal('reportModal')">✕</button>
+      </div>
+      <form id="reportForm" onsubmit="submitReport(event)">
+        <div class="form-group"><label>ชื่อผู้รายงาน *</label><input type="text" id="repName" required></div>
+        <div class="form-group"><label>ชื่อสถานที่เกิดเหตุ *</label><input type="text" id="repPlace" required></div>
+        <div class="form-group">
+          <label>ประเภทเหตุการณ์ *</label>
+          <select id="repType" onchange="document.getElementById('subGroup').style.display=this.value==='การจราจรติดขัด'?'block':'none'">
+            <option value="การจราจรติดขัด">🚗 การจราจรติดขัด</option>
+            <option value="ถนนชำรุด">🕳️ ถนนชำรุด</option>
+            <option value="ซ่อมแซมถนน">🚧 ซ่อมแซมถนน</option>
+            <option value="มีสิ่งกีดขวางบนถนน">🪵 มีสิ่งกีดขวางบนถนน</option>
+          </select>
+        </div>
+        <div class="form-group" id="subGroup">
+          <label>ระดับความติดขัด *</label>
+          <select id="repSub"><option value="ติดมาก">🔴 ติดมาก</option><option value="ติดปานกลาง">🟠 ติดปานกลาง</option><option value="ติดน้อย">🟡 ติดน้อย</option></select>
+        </div>
+        <div class="form-group">
+          <label>รายละเอียดเพิ่มเติม (ไม่เกิน 100 ตัวอักษร)</label>
+          <textarea id="repDetail" rows="2" maxlength="100" oninput="document.getElementById('cCnt').innerText=this.value.length"></textarea>
+          <div class="char-cnt"><span id="cCnt">0</span>/100</div>
+        </div>
+        <div class="form-group">
+          <label>รูปภาพสถานการณ์จริง (บังคับใส่รูปภาพ) *</label>
+          <input type="file" id="repImg" accept="image/*" onchange="previewImg(event)" required>
+          <img id="imgPrev" class="img-prev">
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn-sec" onclick="closeModal('reportModal')">ยกเลิก</button>
+          <button type="submit" class="btn-pri">ส่งรายงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script>
+    let devId = localStorage.getItem('dev_id') || ('d_' + Math.random().toString(36).substr(2, 9));
+    localStorage.setItem('dev_id', devId);
+    let uLat = 13.7563, uLng = 100.5018, selRad = 10, imgData = "";
+    const svg1 = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='400' height='200'><rect width='400' height='200' fill='%23fef3c7'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='%23b45309'>🚗 ภาพการจราจรติดขัด</text></svg>";
+    const svg2 = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='400' height='200'><rect width='400' height='200' fill='%23fee2e2'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='%23b91c1c'>🕳️ ภาพถนนชำรุด</text></svg>";
+    let reports = [
+      { id: 1, rep: "คุณสมชาย", place: "แยกอโศก-สุขุมวิท", type: "การจราจรติดขัด", sub: "ติดมาก", detail: "รถสะสมเต็มทุกช่องทาง", dt: "28 พ.ย. 2569 19:45 น.", img: svg1, lat: 13.738, lng: 100.560, px: 48, py: 55, votes: ["1","2","3","4","5","6","7","8","9"] },
+      { id: 2, rep: "คุณวิภา", place: "ถนนรัชดาภิเษก ซอย 32", type: "ถนนชำรุด", sub: "", detail: "ฝาท่อระบายน้ำทรุดตัว เลนซ้าย", dt: "28 พ.ย. 2569 18:30 น.", img: svg2, lat: 13.815, lng: 100.575, px: 62, py: 32, votes: ["1","2"] }
+    ];
+
+    function setView(m, b) {
+      document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
+      const c = document.getElementById('mainContainer'); c.classList.remove('m-map', 'm-list');
+      if (m === 'map') c.classList.add('m-map'); if (m === 'list') c.classList.add('m-list');
+    }
+    function setRadius(km, b) {
+      selRad = km; document.querySelectorAll('.radius-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); renderAll();
+    }
+    function getDist(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+    function getStyle(t) {
+      if (t === "การจราจรติดขัด") return { ic: "🚗", cls: "t-traffic", col: "#f59e0b" };
+      if (t === "ถนนชำรุด") return { ic: "🕳️", cls: "t-damaged", col: "#ef4444" };
+      if (t === "ซ่อมแซมถนน") return { ic: "🚧", cls: "t-repair", col: "#f97316" };
+      return { ic: "🪵", cls: "t-obstacle", col: "#9333ea" };
+    }
+    function renderAll() {
+      const list = document.getElementById('incidentList'), pins = document.getElementById('pinsLayer');
+      const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+      list.innerHTML = ''; pins.innerHTML = '';
+      const arr = reports.map(r => ({ ...r, d: getDist(uLat, uLng, r.lat, r.lng) }))
+        .filter(r => r.d <= selRad && (r.place.toLowerCase().includes(kw) || r.type.toLowerCase().includes(kw)))
+        .sort((a, b) => a.d - b.d);
+      document.getElementById('countBadge').innerText = `${arr.length} รายการ`;
+      if (!arr.length) { list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก</div>`; return; }
+      arr.forEach(r => {
+        const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
+        const dTxt = r.d < 1 ? `${Math.round(r.d*1000)} ม.` : `${r.d.toFixed(1)} กม.`, voted = r.votes.includes(devId);
+        list.innerHTML += `<div class="card"><img src="${r.img}" class="card-img" onclick="openPop(${r.id})"><div class="card-body">
+          <div class="card-top"><span class="badge ${st.cls}">${st.ic} ${lbl}</span><span class="dist-tag">ห่าง ${dTxt}</span></div>
+          <div class="card-title" onclick="openPop(${r.id})">${r.place}</div><div class="card-desc">${r.detail||'-'}</div>
+          <div class="card-meta"><span>👤 ${r.rep}</span><span>🕒 ${r.dt}</span></div>
+          <div class="vote-box"><span>แก้ไขแล้ว? (${r.votes.length}/10)</span>
+          <button class="vote-btn ${voted?'voted':''}" onclick="vote(${r.id})" ${voted?'disabled':''}>${voted?'✓ โหวตแล้ว':'👍 สิ้นสุดเหตุการณ์'}</button></div>
+        </div></div>`;
+        pins.innerHTML += `<div class="pin" style="left:${r.px}%;top:${r.py}%;" onclick="openPop(${r.id})">
+          <div class="pin-icon" style="background:${st.col};"><span>${st.ic}</span></div><div class="pin-label">${r.place}</div></div>`;
+      });
+    }
+    function vote(id) {
+      const idx = reports.findIndex(r => r.id === id); if (idx === -1) return;
+      if (!reports[idx].votes.includes(devId)) reports[idx].votes.push(devId);
+      if (reports[idx].votes.length >= 10) { alert("ครบ 10 โหวตแล้ว! ระบบลบรายการนี้ออกจากแผนที่เรียบร้อย"); reports.splice(idx, 1); closePopup(); }
+      renderAll();
+    }
+    function openPop(id) {
+      const r = reports.find(x => x.id === id); if (!r) return;
+      const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
+      document.getElementById('popImg').src = r.img;
+      document.getElementById('popBadge').innerHTML = `<span class="badge ${st.cls}">${st.ic} ${lbl}</span>`;
+      document.getElementById('popLoc').innerText = r.place;
+      document.getElementById('popDesc').innerText = r.detail || '-';
+      document.getElementById('popMeta').innerText = `👤 โดย: ${r.rep} | 🕒 ${r.dt} | โหวตจบ: ${r.votes.length}/10`;
+      document.getElementById('pinPopup').classList.add('active');
+    }
+    function closePopup() { document.getElementById('pinPopup').classList.remove('active'); }
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function requestGPS() {
+      const btn = document.getElementById('gpsBtn'), txt = document.getElementById('gpsText'); txt.innerText = "กำลังค้นหา...";
+      navigator.geolocation?.getCurrentPosition(p => {
+        uLat = p.coords.latitude; uLng = p.coords.longitude; btn.className = "gps-btn active"; txt.innerText = "GPS พร้อมใช้"; renderAll();
+      }, () => { btn.className = "gps-btn denied"; txt.innerText = "ใช้พิกัดจำลอง"; renderAll(); }, { timeout: 8000 });
+    }
+    function previewImg(e) {
+      const f = e.target.files[0], prev = document.getElementById('imgPrev');
+      if (f) { const rd = new FileReader(); rd.onload = ev => { imgData = ev.target.result; prev.src = imgData; prev.style.display = 'block'; }; rd.readAsDataURL(f); }
+    }
+    function submitReport(e) {
+      e.preventDefault(); if (!imgData) return alert("กรุณาใส่รูปภาพก่อนส่ง");
+      const t = document.getElementById('repType').value, now = new Date();
+      reports.unshift({
+        id: Date.now(), rep: document.getElementById('repName').value, place: document.getElementById('repPlace').value,
+        type: t, sub: t === 'การจราจรติดขัด' ? document.getElementById('repSub').value : '',
+        detail: document.getElementById('repDetail').value,
+        dt: now.toLocaleDateString('th-TH', {day:'numeric',month:'short',year:'numeric'}) + ' ' + now.toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'}) + ' น.',
+        img: imgData, lat: uLat + (Math.random()-0.5)*0.02, lng: uLng + (Math.random()-0.5)*0.02,
+        px: Math.floor(Math.random()*50)+25, py: Math.floor(Math.random()*50)+25, votes: []
+      });
+      e.target.reset(); imgData = ""; document.getElementById('imgPrev').style.display = 'none'; closeModal('reportModal'); renderAll();
+    }
+    renderAll();
+  </script>
+</body>
+</html>
