@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ระบบรายงานจุดเสี่ยงและสภาพจราจร</title>
+  <title>ระบบรายงานจุดเสี่ยงและสภาพจราจร</title> <script src="https://longdo.com่_77f4345df6322238f559add61576d416"></script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
     body, html { height: 100dvh; width: 100%; overflow: hidden; background: #f1f5f9; color: #1e293b; }
@@ -110,12 +111,9 @@
       </div>
       <div class="incident-list" id="incidentList"></div>
     </aside>
+        <main class="map-area">
+      <div id="map" style="width: 100%; height: 100%; z-index: 1;"></div>
 
-    <main class="map-area">
-      <div class="map-embed">
-        <div class="map-guide"><h3>🗺️ พื้นที่แสดงผลแผนที่</h3><p style="font-size:13px;margin-top:6px;">นำโค้ด &lt;iframe&gt; แผนที่มาวางแทนที่ตรงนี้</p></div>
-      </div>
-      <div class="pins-layer" id="pinsLayer"></div>
       <div class="pin-popup" id="pinPopup">
         <div class="popup-head"><span id="popTitle">รายละเอียด</span><button class="close-btn" onclick="closePopup()">✕</button></div>
         <img id="popImg" class="popup-img" src="">
@@ -181,17 +179,26 @@
     </div>
   </div>
    <script>
-    const SHEET_URL = "วาง_URL_ของ_GOOGLE_APPS_SCRIPT_ที่นี่";
+    const SHEET_URL = "https://script.google.com/macros/s/AKfycbw4ZdLbcosFd92F6kQZwCjQJJ5w08xfA-6VupEK0ygl9XT6QTtHlY7OgeYTEs770H9T/exec";
 
     let devId = localStorage.getItem('dev_id') || ('d_' + Math.random().toString(36).substr(2, 9));
     localStorage.setItem('dev_id', devId);
     let uLat = 13.7563, uLng = 100.5018, selRad = 10, imgData = "";
-    let reports = [];
+    let reports = [], map;
+
+    function initMap() {
+      if (typeof longdo === 'undefined') return;
+      map = new longdo.Map({ placeholder: document.getElementById('map') });
+      map.location({ lon: uLng, lat: uLat }, true);
+      map.zoom(12, true);
+      loadData();
+    }
 
     function setView(m, b) {
       document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
       const c = document.getElementById('mainContainer'); c.classList.remove('m-map', 'm-list');
       if (m === 'map') c.classList.add('m-map'); if (m === 'list') c.classList.add('m-list');
+      if (map) map.resize();
     }
     function setRadius(km, b) {
       selRad = km; document.querySelectorAll('.radius-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); renderAll();
@@ -208,14 +215,18 @@
       return { ic: "🪵", cls: "t-obstacle", col: "#9333ea" };
     }
     function renderAll() {
-      const list = document.getElementById('incidentList'), pins = document.getElementById('pinsLayer');
+      const list = document.getElementById('incidentList');
       const kw = document.getElementById('searchInput').value.trim().toLowerCase();
-      list.innerHTML = ''; pins.innerHTML = '';
+      list.innerHTML = '';
+      if (map) map.Overlays.clear();
+
       const arr = reports.map(r => ({ ...r, d: getDist(uLat, uLng, Number(r.lat), Number(r.lng)) }))
         .filter(r => r.d <= selRad && (String(r.place).toLowerCase().includes(kw) || String(r.type).toLowerCase().includes(kw)))
         .sort((a, b) => a.d - b.d);
+
       document.getElementById('countBadge').innerText = `${arr.length} รายการ`;
       if (!arr.length) { list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก</div>`; return; }
+
       arr.forEach(r => {
         const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
         const dTxt = r.d < 1 ? `${Math.round(r.d*1000)} ม.` : `${r.d.toFixed(1)} กม.`, voted = (r.votes || []).includes(devId);
@@ -226,8 +237,14 @@
           <div class="vote-box"><span>แก้ไขแล้ว? (${(r.votes||[]).length}/10)</span>
           <button class="vote-btn ${voted?'voted':''}" onclick="vote(${r.id})" ${voted?'disabled':''}>${voted?'✓ โหวตแล้ว':'👍 สิ้นสุดเหตุการณ์'}</button></div>
         </div></div>`;
-        pins.innerHTML += `<div class="pin" style="left:${r.px}%;top:${r.py}%;" onclick="openPop(${r.id})">
-          <div class="pin-icon" style="background:${st.col};"><span>${st.ic}</span></div><div class="pin-label">${r.place}</div></div>`;
+
+        if (map) {
+          const marker = new longdo.Marker({ lon: Number(r.lng), lat: Number(r.lat) }, {
+            title: r.place,
+            icon: { html: `<div style="background:${st.col};color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);cursor:pointer;">${st.ic}</div>`, offset: { x: 17, y: 17 } }
+          });
+          map.Overlays.add(marker);
+        }
       });
     }
     async function loadData() {
@@ -248,6 +265,7 @@
     function openPop(id) {
       const r = reports.find(x => String(x.id) === String(id)); if (!r) return;
       const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
+      if (map) { map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); map.zoom(15, true); }
       document.getElementById('popImg').src = r.img;
       document.getElementById('popBadge').innerHTML = `<span class="badge ${st.cls}">${st.ic} ${lbl}</span>`;
       document.getElementById('popLoc').innerText = r.place;
@@ -261,11 +279,13 @@
     function requestGPS() {
       const btn = document.getElementById('gpsBtn'), txt = document.getElementById('gpsText'); txt.innerText = "กำลังค้นหา...";
       navigator.geolocation?.getCurrentPosition(p => {
-        uLat = p.coords.latitude; uLng = p.coords.longitude; btn.className = "gps-btn active"; txt.innerText = "GPS พร้อมใช้"; renderAll();
+        uLat = p.coords.latitude; uLng = p.coords.longitude; btn.className = "gps-btn active"; txt.innerText = "GPS พร้อมใช้";
+        if (map) { map.location({ lon: uLng, lat: uLat }, true); map.zoom(13, true); }
+        renderAll();
       }, () => { btn.className = "gps-btn denied"; txt.innerText = "ใช้พิกัดจำลอง"; renderAll(); }, { timeout: 8000 });
     }
-    function previewImg(e) {
-      const f = e.target.files[0], prev = document.getElementById('imgPrev');
+        function previewImg(e) {
+      const f = e.target.files.item(0), prev = document.getElementById('imgPrev');
       if (!f) return;
       const rd = new FileReader();
       rd.onload = ev => {
@@ -290,14 +310,13 @@
         type: t, sub: t === 'การจราจรติดขัด' ? document.getElementById('repSub').value : '',
         detail: document.getElementById('repDetail').value,
         dt: now.toLocaleDateString('th-TH', {day:'numeric',month:'short',year:'numeric'}) + ' ' + now.toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'}) + ' น.',
-        img: imgData, lat: uLat + (Math.random()-0.5)*0.02, lng: uLng + (Math.random()-0.5)*0.02,
-        px: Math.floor(Math.random()*50)+25, py: Math.floor(Math.random()*50)+25, votes: []
+        img: imgData, lat: uLat, lng: uLng, px: 50, py: 50, votes: []
       };
       reports.unshift(newObj);
       fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ action: "add", data: newObj }) });
       e.target.reset(); imgData = ""; document.getElementById('imgPrev').style.display = 'none'; closeModal('reportModal'); renderAll();
     }
-    loadData();
+    window.onload = initMap;
     setInterval(loadData, 15000);
   </script>
 </body>
