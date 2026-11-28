@@ -193,7 +193,7 @@
     let devId = localStorage.getItem('dev_id') || ('d_' + Math.random().toString(36).substr(2, 9));
     localStorage.setItem('dev_id', devId);
     let uLat = 13.7563, uLng = 100.5018, selRad = 10, imgData = "";
-    let reports = [], map;
+    let reports = [], map, searchMarker = null;
 
         // 1. แก้ไขฟังก์ชัน initMap() เดิมให้รับผลลัพธ์การค้นหาจาก Longdo Map ได้
     function initMap() {
