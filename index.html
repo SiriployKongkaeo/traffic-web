@@ -288,32 +288,6 @@
         if (typeof searchMarker !== 'undefined' && searchMarker) map.Overlays.add(searchMarker);
       }
 
-      const arr = reports.map(r => {
-        const latVal = Number(r.lat);
-        const lngVal = Number(r.lng);
-        const dist = (!isNaN(latVal) && !isNaN(lngVal) && latVal !== 0) ? getDist(uLat, uLng, latVal, lngVal) : 0;
-        return { ...r, lat: latVal, lng: lngVal, d: dist };
-      })
-      .filter(r => (selRad >= 9999 || r.d <= selRad))
-      .sort((a, b) => a.d - b.d);
-
-      document.getElementById('countBadge').innerText = `${arr.length} รายการ`;
-      if (!arr.length) { 
-        list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก (ลองกดปุ่ม "ทั้งหมด")</div>`; 
-        return; 
-      }
-
-      arr.forEach(r => {
-        const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
-        const dTxt = r.d < 1 ? `${Math.round(r.d*1000)} ม.` : `${r.d.toFixed(1)} กม.`, voted = (r.votes || []).includes(devId);
-        list.innerHTML += `<div class="card"><img src="${r.img}" class="card-img" onclick="openPop('${r.id}')"><div class="card-body">
-          <div class="card-top"><span class="badge ${st.cls}">${st.ic} ${lbl}</span><span class="dist-tag">ห่าง ${dTxt}</span></div>
-          <div class="card-title" onclick="openPop('${r.id}')">${r.place}</div><div class="card-desc">${r.detail||'-'}</div>
-          <div class="card-meta"><span>👤 ${r.rep}</span><span>🕒 ${r.dt}</span></div>
-          <div class="vote-box"><span>แก้ไขแล้ว? (${(r.votes||[]).length}/10)</span>
-          <button class="vote-btn ${voted?'voted':''}" onclick="vote('${r.id}')" ${voted?'disabled':''}>${voted?'✓ โหวตแล้ว':'👍 สิ้นสุดเหตุการณ์'}</button></div>
-        </div></div>`;
-
         if (map && r.lat && r.lng) {
           const marker = new longdo.Marker({ lon: r.lng, lat: r.lat }, {
             title: r.place,
@@ -427,7 +401,7 @@
       const btn = document.getElementById('gpsBtn');
       const txt = document.getElementById('gpsText');
       try {
-        const res = await fetch("https://ipapi.co");
+        const res = await fetch("https://ipapi.co/json/");
         const data = await res.json();
         if (data && data.latitude && data.longitude) {
           updateUserPosition(data.latitude, data.longitude, "📍 พิกัดจากเครือข่าย");
@@ -453,7 +427,6 @@
       navigator.geolocation.getCurrentPosition(
         (p) => updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน"),
         () => {
-          // ถ้าโหมดละเอียดสูงไม่ผ่าน ให้ลองโหมดประหยัดพลังงานก่อน ถ้าไม่ได้อีกค่อยใช้พิกัดจากเครือข่ายเน็ต
           navigator.geolocation.getCurrentPosition(
             (p) => updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน"),
             () => fallbackIPLocation(),
