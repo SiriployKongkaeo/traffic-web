@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
-    const APP_VERSION = "1.8";
+    const APP_VERSION = "1.9";
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('v') !== APP_VERSION) {
       urlParams.set('v', APP_VERSION);
@@ -90,6 +90,7 @@
       .navbar { flex-wrap: wrap; height: auto; }
       .search-box { order: 3; flex-basis: 100%; max-width: 100%; }
       .mobile-tabs { display: flex; }
+       body.hide-fab .fab-report { display: none !important; }
       .main-container { top: 138px; flex-direction: column; }
       .sidebar, .map-area { width: 100%; height: 50%; border-right: none; border-bottom: 2px solid #cbd5e1; }
       .main-container.m-map .sidebar { display: none; }
@@ -277,6 +278,7 @@
       document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
       const c = document.getElementById('mainContainer'); c.classList.remove('m-map', 'm-list');
       if (m === 'map') c.classList.add('m-map'); if (m === 'list') c.classList.add('m-list');
+      document.body.classList.toggle('hide-fab', m === 'list');
       if (map) map.resize();
     }
     function setRadius(km, b) {
@@ -364,6 +366,25 @@
     }
     function openPop(id) {
       const r = reports.find(x => String(x.id) === String(id)); if (!r) return;
+      
+      // กรณีเปิดในมือถือ (กว้างไม่เกิน 768px): พาแผนที่ไปยังจุดเกิดเหตุอย่างเดียว ไม่เปิดกล่องรายละเอียด
+      if (window.innerWidth <= 768) {
+        const c = document.getElementById('mainContainer');
+        if (c && c.classList.contains('m-list')) {
+          const mapTab = document.querySelectorAll('.tab-btn');
+          if (mapTab) setView('map', mapTab); // สลับจากหน้า 'รายการ' มาหน้า 'แผนที่' ให้เห็นจุดทันที
+        }
+        if (map) { 
+          setTimeout(() => {
+            map.resize();
+            map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); 
+            map.zoom(16, true); 
+          }, 100);
+        }
+        return; // จบการทำงานแค่นี้ ไม่เปิดกล่องรายละเอียดบนมือถือ
+      }
+
+      // กรณีเปิดในคอมพิวเตอร์ / แท็บเล็ตจอใหญ่: เปิดกล่องรายละเอียดตามปกติ
       const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
       if (map) { map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); map.zoom(15, true); }
       document.getElementById('popImg').src = r.img;
@@ -373,6 +394,7 @@
       document.getElementById('popMeta').innerText = `👤 โดย: ${r.rep} | 🕒 ${r.dt} | โหวตจบ: ${(r.votes||[]).length}/10`;
       document.getElementById('pinPopup').classList.add('active');
     }
+
     function closePopup() { document.getElementById('pinPopup').classList.remove('active'); }
     function openModal(id) { document.getElementById(id).classList.add('active'); }
     function closeModal(id) { document.getElementById(id).classList.remove('active'); }
