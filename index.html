@@ -408,7 +408,7 @@
       alert("⚠️ เบราว์เซอร์นี้จำกัดการดึงตำแหน่ง GPS\n\nแนะนำวิธีใช้งาน:\n1. คัดลอกลิงก์ไปเปิดในแอป Chrome หรือ Safari ของเครื่องเพื่อใช้ GPS อัตโนมัติ\n2. หรือพิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งของคุณเองครับ");
     }
 
-    function requestGPS() {
+     function requestGPS() {
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
 
@@ -420,13 +420,16 @@
       }
 
       let isDone = false;
+
+      // ขยายเวลาเผื่อมือถือจับสัญญาณในอาคารเป็น 12 วินาที
       const safetyTimer = setTimeout(() => {
         if (!isDone) {
           isDone = true;
           showGpsGuide();
         }
-      }, 4500);
+      }, 12000);
 
+      // ใช้โหมดผสม (GPS + Wi-Fi + เสาสัญญาณ) เพื่อให้จับพิกัดในบ้านได้ไวภายใน 1-2 วินาที
       navigator.geolocation.getCurrentPosition(
         (p) => {
           if (isDone) return;
@@ -434,13 +437,13 @@
           clearTimeout(safetyTimer);
           updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน");
         },
-        () => {
+        (err) => {
           if (isDone) return;
           isDone = true;
           clearTimeout(safetyTimer);
           showGpsGuide();
         },
-        { enableHighAccuracy: true, timeout: 4000, maximumAge: 0 }
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
       );
     }
 
