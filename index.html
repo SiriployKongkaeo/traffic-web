@@ -408,42 +408,31 @@
       alert("⚠️ เบราว์เซอร์นี้จำกัดการดึงตำแหน่ง GPS\n\nแนะนำวิธีใช้งาน:\n1. คัดลอกลิงก์ไปเปิดในแอป Chrome หรือ Safari ของเครื่องเพื่อใช้ GPS อัตโนมัติ\n2. หรือพิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งของคุณเองครับ");
     }
 
-     function requestGPS() {
+    function requestGPS() {
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
 
-      // ตรวจจับถ้าเปิดใน LINE หรือแอปแชท ให้แจ้งเตือนทันที
+      // 1. คงตัวตรวจจับแอป LINE ไว้ตามที่ต้องการ
       const isInApp = /Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
-      if (isInApp || !("geolocation" in navigator)) {
-        showGpsGuide();
+      if (isInApp) {
+        showGpsGuide("IN_APP");
         return;
       }
 
-      let isDone = false;
+      if (!("geolocation" in navigator)) {
+        showGpsGuide("UNAVAILABLE");
+        return;
+      }
 
-      // ขยายเวลาเผื่อมือถือจับสัญญาณในอาคารเป็น 12 วินาที
-      const safetyTimer = setTimeout(() => {
-        if (!isDone) {
-          isDone = true;
-          showGpsGuide();
-        }
-      }, 12000);
-
-      // ใช้โหมดผสม (GPS + Wi-Fi + เสาสัญญาณ) เพื่อให้จับพิกัดในบ้านได้ไวภายใน 1-2 วินาที
+      // 2. ใช้คำสั่งแบบมาตรฐานดั้งเดิม (ปล่อยให้ Chrome / Safari เลือกวิธีจับพิกัดที่แม่นยำที่สุดเอง)
       navigator.geolocation.getCurrentPosition(
         (p) => {
-          if (isDone) return;
-          isDone = true;
-          clearTimeout(safetyTimer);
           updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน");
         },
         (err) => {
-          if (isDone) return;
-          isDone = true;
-          clearTimeout(safetyTimer);
-          showGpsGuide();
+          showGpsGuide(err.code === 1 ? "DENIED" : "TIMEOUT");
         },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
+        { timeout: 10000 }
       );
     }
 
