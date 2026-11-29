@@ -389,23 +389,12 @@
       renderAll();
     }
 
-    // ระบบสำรอง: ดึงพิกัดจากสัญญาณอินเทอร์เน็ต (ใช้ได้ใน LINE และทุกเบราว์เซอร์ที่บล็อก GPS)
-    async function fallbackIPLocation() {
+       function showGpsGuide() {
       const btn = document.getElementById('gpsBtn');
       const txt = document.getElementById('gpsText');
-      try {
-        const res = await fetch("https://ipapi.co/json/");
-        const data = await res.json();
-        if (data && data.latitude && data.longitude) {
-          updateUserPosition(data.latitude, data.longitude, "📍 พิกัดจากเครือข่าย");
-          return;
-        }
-      } catch (e) {}
-
-      // หากดึงจากเน็ตไม่ได้อีก ให้แจ้งวิธีเลื่อนแผนที่ปักหมุดเอง
       btn.className = "gps-btn denied";
       txt.innerText = "👆 แตะแผนที่ระบุจุด";
-      alert("เบราว์เซอร์นี้จำกัดการเข้าถึง GPS อัตโนมัติ\n\nคุณสามารถเลื่อนแผนที่ไปยังจุดที่อยู่ แล้วกด 'รายงานจุดเสี่ยง' หรือใช้ช่องค้นหาสถานที่ด้านบนได้เลยครับ");
+      alert("⚠️ เบราว์เซอร์นี้ไม่รองรับหรือจำกัดการดึงตำแหน่ง GPS\n\nแนะนำวิธีใช้งาน:\n1. คัดลอกลิงก์ไปเปิดในแอป Chrome หรือ Safari ของเครื่องเพื่อใช้ GPS อัตโนมัติ\n2. หรือพิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งของคุณเองครับ");
     }
 
     function requestGPS() {
@@ -413,20 +402,34 @@
       txt.innerText = "⏳ กำลังค้นหา...";
 
       if (!("geolocation" in navigator)) {
-        fallbackIPLocation();
+        showGpsGuide();
         return;
       }
 
+      let isDone = false;
+
+      // จับเวลาสูงสุด 4.5 วินาที หากเบราว์เซอร์ค้างเงียบไม่ส่งพิกัด GPS ให้ขึ้นคำแนะนำทันที
+      const safetyTimer = setTimeout(() => {
+        if (!isDone) {
+          isDone = true;
+          showGpsGuide();
+        }
+      }, 4500);
+
       navigator.geolocation.getCurrentPosition(
-        (p) => updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน"),
-        () => {
-          navigator.geolocation.getCurrentPosition(
-            (p) => updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน"),
-            () => fallbackIPLocation(),
-            { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
-          );
+        (p) => {
+          if (isDone) return;
+          isDone = true;
+          clearTimeout(safetyTimer);
+          updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน");
         },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        () => {
+          if (isDone) return;
+          isDone = true;
+          clearTimeout(safetyTimer);
+          showGpsGuide();
+        },
+        { enableHighAccuracy: true, timeout: 4000, maximumAge: 0 }
       );
     }
 
