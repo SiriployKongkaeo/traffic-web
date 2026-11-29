@@ -97,7 +97,7 @@
     <div class="brand">🚦 รายงานจุดเสี่ยงจราจร</div>
         <div class="search-box">
       <span>🔍</span>
-      <input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่หรือจุดเสี่ยง..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
+<input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่หรือจุดเสี่ยง..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
       <div class="search-results" id="searchResults"></div>
     </div>
     <button class="gps-btn" id="gpsBtn" onclick="requestGPS()">📍 <span id="gpsText">เปิดตำแหน่ง</span></button>
@@ -401,6 +401,8 @@
       alert("⚠️ เบราว์เซอร์นี้ไม่รองรับหรือจำกัดการดึงตำแหน่ง GPS\n\nแนะนำวิธีใช้งาน:\n1. กดเปิด GPS เองบนอุปกรณ์ของคุณ\n2. กดเปิดใน Chrome หรือ Safari ของเครื่องเพื่อใช้งาน GPS\n3. พิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งของคุณ");
     }
 
+    let savedGpsLat = null, savedGpsLng = null;
+
     function requestGPS() {
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
@@ -410,15 +412,20 @@
         return;
       }
 
-      // 2. ใช้คำสั่งแบบมาตรฐานดั้งเดิม (ปล่อยให้ Chrome / Safari เลือกวิธีจับพิกัดที่แม่นยำที่สุดเอง)
       navigator.geolocation.getCurrentPosition(
         (p) => {
-          updateUserPosition(p.coords.latitude, p.coords.longitude, "📍 ตำแหน่งปัจจุบัน");
+          savedGpsLat = p.coords.latitude;
+          savedGpsLng = p.coords.longitude;
+          updateUserPosition(savedGpsLat, savedGpsLng, "📍 ตำแหน่งปัจจุบัน");
         },
         (err) => {
-          showGpsGuide(err.code === 1 ? "DENIED" : "TIMEOUT");
+          if (savedGpsLat !== null && savedGpsLng !== null) {
+            updateUserPosition(savedGpsLat, savedGpsLng, "📍 ตำแหน่งปัจจุบัน");
+          } else {
+            showGpsGuide(err.code === 1 ? "DENIED" : "TIMEOUT");
+          }
         },
-        { timeout: 10000 }
+        { timeout: 10000, maximumAge: 60000 }
       );
     }
 
