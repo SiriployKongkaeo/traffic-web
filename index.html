@@ -274,7 +274,11 @@
       const list = document.getElementById('incidentList');
       const kw = document.getElementById('searchInput').value.trim().toLowerCase();
       list.innerHTML = '';
-      if (map) map.Overlays.clear();
+            if (map) {
+        map.Overlays.clear();
+        if (myLocationMarker) map.Overlays.add(myLocationMarker); // คงหมุดตำแหน่งผู้ใช้ไว้เสมอ
+      }
+
 
       const arr = reports.map(r => {
         const latVal = Number(r.lat);
@@ -347,14 +351,71 @@
     function closePopup() { document.getElementById('pinPopup').classList.remove('active'); }
     function openModal(id) { document.getElementById(id).classList.add('active'); }
     function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+       let myLocationMarker = null;
+
     function requestGPS() {
-      const btn = document.getElementById('gpsBtn'), txt = document.getElementById('gpsText'); txt.innerText = "กำลังค้นหา...";
-      navigator.geolocation?.getCurrentPosition(p => {
-        uLat = p.coords.latitude; uLng = p.coords.longitude; btn.className = "gps-btn active"; txt.innerText = "GPS พร้อมใช้";
-        if (map) { map.location({ lon: uLng, lat: uLat }, true); map.zoom(13, true); }
+      const btn = document.getElementById('gpsBtn');
+      const txt = document.getElementById('gpsText');
+
+      if (!("geolocation" in navigator)) {
+        alert("เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง กรุณาเปิดผ่าน Chrome หรือ Safari ครับ");
+        return;
+      }
+
+      txt.innerText = "⏳ กำลังค้นหา...";
+
+      // ฟังก์ชันจัดการเมื่อได้พิกัดสำเร็จ
+      const onSuccess = (p) => {
+        uLat = p.coords.latitude;
+        uLng = p.coords.longitude;
+        btn.className = "gps-btn active";
+        txt.innerText = "📍 ตำแหน่งปัจจุบัน";
+
+        if (map) {
+          map.location({ lon: uLng, lat: uLat }, true);
+          map.zoom(14, true);
+
+          // ปักหมุดวงกลมสีฟ้าแสดงจุดที่ผู้ใช้อยู่จริงบนแผนที่
+          if (myLocationMarker) map.Overlays.remove(myLocationMarker);
+          myLocationMarker = new longdo.Marker({ lon: uLng, lat: uLat }, {
+            title: "ตำแหน่งปัจจุบันของคุณ",
+            icon: {
+              html: `<div style="width:18px;height:18px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(37,99,235,0.3);"></div>`,
+              offset: { x: 9, y: 9 }
+            }
+          });
+          map.Overlays.add(myLocationMarker);
+        }
         renderAll();
-      }, () => { btn.className = "gps-btn denied"; txt.innerText = "ใช้พิกัดจำลอง"; renderAll(); }, { timeout: 8000 });
+      };
+
+      // ฟังก์ชันจัดการเมื่อดึงพิกัดไม่สำเร็จ (ลองดึงแบบความละเอียดปานกลางสำรองให้อีก 1 รอบ)
+      const onError = (err) => {
+        navigator.geolocation.getCurrentPosition(
+          onSuccess,
+          () => {
+            btn.className = "gps-btn denied";
+            txt.innerText = "⚠️ เปิด GPS ไม่ได้";
+            const isLine = /Line/i.test(navigator.userAgent);
+            if (isLine) {
+              alert("แอป LINE บล็อกการเข้าถึงตำแหน่ง GPS ครับ\n\nวิธีแก้: กดจุด 3 จุดมุมขวาบน แล้วเลือก 'เปิดด้วยเบราว์เซอร์เริ่มต้น' (Chrome หรือ Safari) ครับ");
+            } else {
+              alert("ไม่สามารถดึงตำแหน่งได้ กรุณาตรวจสอบว่า:\n1. เปิด 'ตำแหน่ง (Location)' ในตั้งค่ามือถือแล้ว\n2. กด 'อนุญาต (Allow)' เมื่อเบราว์เซอร์ถามสิทธิ์");
+            }
+            renderAll();
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        );
+      };
+
+      // เริ่มต้นดึงพิกัดความละเอียดสูงก่อน
+      navigator.geolocation.getCurrentPosition(
+        onSuccess,
+        onError,
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
     }
+
         function previewImg(e) {
       const f = e.target.files.item(0), prev = document.getElementById('imgPrev');
       if (!f) return;
