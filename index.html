@@ -404,13 +404,6 @@
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
 
-      // 1. คงตัวตรวจจับแอป LINE ไว้ตามที่ต้องการ
-      const isInApp = /Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
-      if (isInApp) {
-        showGpsGuide("IN_APP");
-        return;
-      }
-
       if (!("geolocation" in navigator)) {
         showGpsGuide("UNAVAILABLE");
         return;
