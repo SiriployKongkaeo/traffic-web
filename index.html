@@ -7,13 +7,20 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
-    const APP_VERSION = "2.0";
+    const APP_VERSION = "2.2";
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('v') !== APP_VERSION) {
       urlParams.set('v', APP_VERSION);
       window.location.replace(window.location.pathname + '?' + urlParams.toString());
     }
   </script>
+  <script>
+    // ถ้าเปิดผ่านแอปแชท (LINE, Messenger, Facebook, IG) บน Android ให้ดีดไปเปิดใน Chrome อัตโนมัติทันที
+    if (/Line|FBAN|FBAV|Messenger|Instagram/i.test(navigator.userAgent) && /Android/i.test(navigator.userAgent)) {
+      window.location.href = "intent://" + window.location.host + window.location.pathname + window.location.search + "#Intent;scheme=https;package=com.android.chrome;end";
+    }
+  </script>
+
   <title>ระบบรายงานจุดเสี่ยงและสภาพจราจร</title> <script src="https://api.longdo.com/map/?key=77f4345df6322238f559add61576d416"></script>
 
   <style>
@@ -366,27 +373,28 @@
     }
     function openPop(id) {
       const r = reports.find(x => String(x.id) === String(id)); if (!r) return;
-      
-      // เช็กตามกฎ CSS @media (max-width: 768px) โดยตรง (รองรับเบราว์เซอร์ Vivo และไม่ซ่อนใน iPad/แท็บเล็ต/คอม)
+
       const isPhoneView = window.matchMedia("(max-width: 768px)").matches || (screen.width <= 500 && !/iPad/i.test(navigator.userAgent));
 
       if (isPhoneView) {
         const c = document.getElementById('mainContainer');
-        if (c && c.classList.contains('m-list')) {
-          const mapTab = document.querySelectorAll('.tab-btn')[0];
+        const wasList = c && c.classList.contains('m-list');
+        
+        if (wasList) {
+          const mapTab = document.querySelector('.tab-btn');
           if (mapTab) setView('map', mapTab);
         }
+
         if (map) { 
           setTimeout(() => {
             map.resize();
             map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); 
             map.zoom(16, true); 
-          }, 100);
+          }, wasList ? 300 : 50);
         }
-        return; // ซ่อนรายละเอียดเฉพาะมือถือ
+        return;
       }
 
-      // ไอแพด แท็บเล็ต โน้ตบุ๊ก คอมพิวเตอร์ เปิดรายละเอียดตามปกติ
       const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
       if (map) { map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); map.zoom(15, true); }
       document.getElementById('popImg').src = r.img;
@@ -427,11 +435,21 @@
       renderAll();
     }
 
-       function showGpsGuide() {
+    function showGpsGuide() {
       const btn = document.getElementById('gpsBtn');
       const txt = document.getElementById('gpsText');
       btn.className = "gps-btn denied";
       txt.innerText = "🔄 ค้นหาตำแหน่งอีกครั้ง";
+
+      // ถ้าเป็นมือถือ Android และไม่ได้เปิดอยู่ใน Chrome ให้สั่งดีดไปเปิดใน Chrome อัตโนมัติ
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      const isChrome = /Chrome/i.test(navigator.userAgent) && !/Edge|Edg|OPR|SamsungBrowser|VivoBrowser/i.test(navigator.userAgent);
+
+      if (isAndroid && !isChrome) {
+        window.location.href = "intent://" + window.location.host + window.location.pathname + window.location.search + "#Intent;scheme=https;package=com.android.chrome;end";
+        return;
+      }
+
       alert("⚠️ เบราว์เซอร์นี้ไม่รองรับหรือจำกัดการดึงตำแหน่ง GPS\n\nแนะนำวิธีใช้งาน:\n1. กดเปิด GPS เองบนอุปกรณ์ของคุณ\n2. กดเปิดใน Chrome หรือ Safari ของเครื่องเพื่อใช้งาน GPS\n3. พิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งของคุณ");
     }
 
