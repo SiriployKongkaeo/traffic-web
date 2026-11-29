@@ -100,12 +100,12 @@
 <input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่หรือจุดเสี่ยง..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
       <div class="search-results" id="searchResults"></div>
     </div>
-    <button class="gps-btn" id="gpsBtn" onclick="requestGPS()">📍 <span id="gpsText">เปิดตำแหน่ง</span></button>
+<button class="gps-btn" id="gpsBtn" onclick="requestGPS()"><span id="gpsText">เปิดตำแหน่ง</span></button>
   </header>
 
   <div class="mobile-tabs">
-    <button class="tab-btn active" onclick="setView('split', this)">📱 แสดงคู่กัน</button>
     <button class="tab-btn" onclick="setView('map', this)">🗺️ แผนที่</button>
+    <button class="tab-btn active" onclick="setView('split', this)">📱 แสดงคู่กัน</button>
     <button class="tab-btn" onclick="setView('list', this)">📋 รายการ</button>
   </div>
 
@@ -207,7 +207,7 @@
       map.Event.bind('click', function() {
         const clickLoc = map.location(longdo.LocationMode.Pointer);
         if (clickLoc && confirm("ตั้งจุดนี้เป็น 'ตำแหน่งปัจจุบันของคุณ' ใช่หรือไม่?")) {
-          updateUserPosition(clickLoc.lat, clickLoc.lon, "📍 ตำแหน่งที่เลือก");
+          updateUserPosition(clickLoc.lat, clickLoc.lon, "ตำแหน่งที่เลือก");
         }
       });
 
@@ -416,11 +416,11 @@
         (p) => {
           savedGpsLat = p.coords.latitude;
           savedGpsLng = p.coords.longitude;
-          updateUserPosition(savedGpsLat, savedGpsLng, "📍 ตำแหน่งปัจจุบัน");
+          updateUserPosition(savedGpsLat, savedGpsLng, "ตำแหน่งปัจจุบัน");
         },
         (err) => {
           if (savedGpsLat !== null && savedGpsLng !== null) {
-            updateUserPosition(savedGpsLat, savedGpsLng, "📍 ตำแหน่งปัจจุบัน");
+            updateUserPosition(savedGpsLat, savedGpsLng, "ตำแหน่งปัจจุบัน");
           } else {
             showGpsGuide(err.code === 1 ? "DENIED" : "TIMEOUT");
           }
