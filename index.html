@@ -220,14 +220,14 @@
           const div = document.createElement('div');
           div.className = 'search-item';
           div.innerHTML = `<b>📍 ${item.name}</b><small>${item.address || ''}</small>`;
-          div.onclick = () => {
-          uLat = item.lat;
-          uLng = item.lon;
-          map.location({ lon: item.lon, lat: item.lat }, true);
-          map.zoom(15, true);
-          resBox.style.display = 'none';
-          document.getElementById('searchInput').value = item.name;
-          renderAll();
+         div.onclick = () => {
+            uLat = Number(item.lat); // แปลงเป็นตัวเลขเสมอเพื่อให้คำนวณระยะห่างได้ถูกต้อง
+            uLng = Number(item.lon);
+            map.location({ lon: uLng, lat: uLat }, true);
+            map.zoom(14, true);
+            resBox.style.display = 'none';
+            document.getElementById('searchInput').value = item.name;
+            renderAll(); // แสดงหมุดจุดเสี่ยงที่อยู่ใกล้ๆ สถานที่นี้ขึ้นมาทันที!
           };
           resBox.appendChild(div);
         });
@@ -239,7 +239,6 @@
     // 2. เพิ่มฟังก์ชัน handleSearch() ต่อจาก initMap() เพื่อค้นหาทั้งรายการจุดเสี่ยงและสถานที่บนแผนที่
     let searchTimer;
     function handleSearch(val) {
-      renderAll(); // กรองรายการจุดเสี่ยงฝั่งซ้ายตามเดิม
       const resBox = document.getElementById('searchResults');
       clearTimeout(searchTimer);
       if (val.trim().length < 2) {
