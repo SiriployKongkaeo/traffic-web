@@ -111,10 +111,10 @@
       <div class="sidebar-header">
         <h2><span>⚠️ จุดเสี่ยงใกล้คุณ</span><span id="countBadge" style="font-size:12px;background:#e2e8f0;padding:2px 8px;border-radius:10px;">0 รายการ</span></h2>
         <div class="radius-filter">
-          <button class="radius-btn active" onclick="setRadius(10, this)">10 กม.</button>
+          <button class="radius-btn" onclick="setRadius(10, this)">10 กม.</button>
           <button class="radius-btn" onclick="setRadius(20, this)">20 กม.</button>
           <button class="radius-btn" onclick="setRadius(30, this)">30 กม.</button>
-          <button class="radius-btn" onclick="setRadius(9999, this)">ทั้งหมด</button>
+          <button class="radius-btn active " onclick="setRadius(9999, this)">ทั้งหมด</button>
         </div>
       </div>
       <div class="incident-list" id="incidentList"></div>
@@ -279,7 +279,7 @@
       if (t === "ซ่อมแซมถนน") return { ic: "🚧", cls: "t-repair", col: "#f97316" };
       return { ic: "🪵", cls: "t-obstacle", col: "#9333ea" };
     }
-       function renderAll() {
+    function renderAll() {
       const list = document.getElementById('incidentList');
       list.innerHTML = '';
       if (map) {
@@ -288,27 +288,20 @@
         if (typeof searchMarker !== 'undefined' && searchMarker) map.Overlays.add(searchMarker);
       }
 
-        if (map && r.lat && r.lng) {
-          const marker = new longdo.Marker({ lon: r.lng, lat: r.lat }, {
-            title: r.place,
-            icon: { html: `<div style="background:${st.col};color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);cursor:pointer;">${st.ic}</div>`, offset: { x: 17, y: 17 } }
-          });
-          map.Overlays.add(marker);
-        }
-      });
-    }
-
       const arr = reports.map(r => {
         const latVal = Number(r.lat);
         const lngVal = Number(r.lng);
         const dist = (!isNaN(latVal) && !isNaN(lngVal) && latVal !== 0) ? getDist(uLat, uLng, latVal, lngVal) : 0;
         return { ...r, lat: latVal, lng: lngVal, d: dist };
       })
-      .filter(r => (selRad >= 9999 || r.d <= selRad) && (String(r.place || '').toLowerCase().includes(kw) || String(r.type || '').toLowerCase().includes(kw)))
+      .filter(r => (selRad >= 9999 || r.d <= selRad))
       .sort((a, b) => a.d - b.d);
 
       document.getElementById('countBadge').innerText = `${arr.length} รายการ`;
-      if (!arr.length) { list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก</div>`; return; }
+      if (!arr.length) { 
+        list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก</div>`; 
+        return; 
+      }
 
       arr.forEach(r => {
         const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
