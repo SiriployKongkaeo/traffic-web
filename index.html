@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
-    const APP_VERSION = "1.9";
+    const APP_VERSION = "2.0";
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('v') !== APP_VERSION) {
       urlParams.set('v', APP_VERSION);
@@ -367,12 +367,14 @@
     function openPop(id) {
       const r = reports.find(x => String(x.id) === String(id)); if (!r) return;
       
-      // กรณีเปิดในมือถือ (กว้างไม่เกิน 768px): พาแผนที่ไปยังจุดเกิดเหตุอย่างเดียว ไม่เปิดกล่องรายละเอียด
-      if (window.innerWidth <= 768) {
+      // เช็กตามกฎ CSS @media (max-width: 768px) โดยตรง (รองรับเบราว์เซอร์ Vivo และไม่ซ่อนใน iPad/แท็บเล็ต/คอม)
+      const isPhoneView = window.matchMedia("(max-width: 768px)").matches || (screen.width <= 500 && !/iPad/i.test(navigator.userAgent));
+
+      if (isPhoneView) {
         const c = document.getElementById('mainContainer');
         if (c && c.classList.contains('m-list')) {
-          const mapTab = document.querySelectorAll('.tab-btn');
-          if (mapTab) setView('map', mapTab); // สลับจากหน้า 'รายการ' มาหน้า 'แผนที่' ให้เห็นจุดทันที
+          const mapTab = document.querySelectorAll('.tab-btn')[0];
+          if (mapTab) setView('map', mapTab);
         }
         if (map) { 
           setTimeout(() => {
@@ -381,10 +383,10 @@
             map.zoom(16, true); 
           }, 100);
         }
-        return; // จบการทำงานแค่นี้ ไม่เปิดกล่องรายละเอียดบนมือถือ
+        return; // ซ่อนรายละเอียดเฉพาะมือถือ
       }
 
-      // กรณีเปิดในคอมพิวเตอร์ / แท็บเล็ตจอใหญ่: เปิดกล่องรายละเอียดตามปกติ
+      // ไอแพด แท็บเล็ต โน้ตบุ๊ก คอมพิวเตอร์ เปิดรายละเอียดตามปกติ
       const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
       if (map) { map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); map.zoom(15, true); }
       document.getElementById('popImg').src = r.img;
