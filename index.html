@@ -97,7 +97,7 @@
     <div class="brand">🚦 รายงานจุดเสี่ยงจราจร</div>
         <div class="search-box">
       <span>🔍</span>
-      <input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่ หรือจุดเสี่ยง..." oninput="handleSearch(this.value)">
+      <input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่หรือจุดเสี่ยง..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
       <div class="search-results" id="searchResults"></div>
     </div>
     <button class="gps-btn" id="gpsBtn" onclick="requestGPS()">📍 <span id="gpsText">เปิดตำแหน่ง</span></button>
@@ -240,19 +240,20 @@
     }
 
     // 2. เพิ่มฟังก์ชัน handleSearch() ต่อจาก initMap() เพื่อค้นหาทั้งรายการจุดเสี่ยงและสถานที่บนแผนที่
-    let searchTimer;
+        let searchTimer;
     function handleSearch(val) {
       const resBox = document.getElementById('searchResults');
       clearTimeout(searchTimer);
-      if (val.trim().length < 2) {
+      const q = val.trim();
+      if (q.length < 2) {
         resBox.style.display = 'none';
         return;
       }
       resBox.style.display = 'block';
       resBox.innerHTML = '<div class="search-item" style="color:#64748b;">กำลังค้นหาสถานที่...</div>';
       searchTimer = setTimeout(() => {
-        if (map) map.Search.search(val.trim(), { limit: 6 });
-      }, 500);
+        if (map) map.Search.search(q, { limit: 6 });
+      }, 300);
     }
 
     // ซ่อนกล่องค้นหาเมื่อคลิกพื้นที่อื่น
