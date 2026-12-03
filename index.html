@@ -439,23 +439,57 @@
       alert("⚠️ ไม่สามารถดึงตำแหน่ง GPS ได้" + reason + "\n\nแนะนำวิธีแก้ไข:\n1. แตะรูปไอคอนตั้งค่า/กุญแจ ด้านซ้ายของช่องพิมพ์ชื่อเว็บด้านบน > สิทธิ์ > เปิด 'ตำแหน่ง'\n2. ตรวจสอบว่าเปิด 'ตำแหน่ง (Location)' บนมือถือแล้ว\n3. หรือแตะลงบนแผนที่เพื่อเลือกตำแหน่งเองครับ");
     }
 
+        let gpsWatchId = null;
+
     function requestGPS() {
       const txt = document.getElementById('gpsText');
-      txt.innerText = "⏳ กำลังค้นหา...";
+      txt.innerText = "⏳ กำลังจับสัญญาณ GPS...";
 
       if (!("geolocation" in navigator)) {
         showGpsGuide();
         return;
       }
 
-      navigator.geolocation.getCurrentPosition(
+      // ล้างตัวจับสัญญาณเก่าถ้ามีค้างอยู่
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+
+      let isResolved = false;
+
+      // ตั้งเวลาสูงสุด 15 วินาที เผื่อเวลาให้ชิป GPS บนมือถือ Vivo ล็อกดาวเทียม
+      const fallbackTimer = setTimeout(() => {
+        if (!isResolved) {
+          isResolved = true;
+          if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+          showGpsGuide();
+        }
+      }, 15000);
+
+      // ใช้ watchPosition เพื่อเปิดรอสัญญาณต่อเนื่องจนกว่าชิป GPS จะตื่นและส่งพิกัดกลับมาจริง
+      gpsWatchId = navigator.geolocation.watchPosition(
         (p) => {
-          updateUserPosition(p.coords.latitude, p.coords.longitude, "ตำแหน่งปัจจุบัน");
+          if (!isResolved) {
+            isResolved = true;
+            clearTimeout(fallbackTimer);
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+            updateUserPosition(p.coords.latitude, p.coords.longitude, "ตำแหน่งปัจจุบัน");
+          }
         },
         (err) => {
-          showGpsGuide(err);
+          // ถ้าโดนบล็อกสิทธิ์จริงๆ (err.code === 1) ให้แจ้งเตือนทันที
+          if (err.code === 1 && !isResolved) {
+            isResolved = true;
+            clearTimeout(fallbackTimer);
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+            showGpsGuide();
+          }
+          // ถ้าเป็น err.code === 2 (ชิป GPS กำลังวอร์มเครื่อง) ระบบจะไม่เด้งเตือนทันที แต่จะรอจนกว่าจะได้พิกัดจริง!
         },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        { enableHighAccuracy: true, maximumAge: 0 }
       );
     }
 
