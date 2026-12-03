@@ -7,15 +7,14 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
-    const APP_VERSION = "1.8";
+    const APP_VERSION = "2.9";
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('v') !== APP_VERSION) {
       urlParams.set('v', APP_VERSION);
       window.location.replace(window.location.pathname + '?' + urlParams.toString());
     }
   </script>
-  <title>ระบบรายงานจุดเสี่ยงและสภาพจราจร</title> <script src="https://api.longdo.com/map/?key=77f4345df6322238f559add61576d416"></script>
-
+  <title>ระบบรายงานสภาพจราจรและสภาพถนน</title> <script src="https://api.longdo.com/map/?key=77f4345df6322238f559add61576d416"></script>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
@@ -25,7 +24,7 @@
     .search-box { flex: 1; max-width: 400px; position: relative; }
     .search-box input { width: 100%; padding: 8px 12px 8px 34px; border-radius: 20px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; outline: none; }
     .search-box span { position: absolute; left: 12px; top: 8px; font-size: 13px; color: #94a3b8; }
-     .search-results { position: absolute; top: 42px; left: 0; right: 0; background: #fff; color: #1e293b; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); max-height: 260px; overflow-y: auto; z-index: 150; display: none; border: 1px solid #cbd5e1; }
+    .search-results { position: absolute; top: 42px; left: 0; right: 0; background: #fff; color: #1e293b; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); max-height: 260px; overflow-y: auto; z-index: 150; display: none; border: 1px solid #cbd5e1; }
     .search-item { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 13px; }
     .search-item:hover { background: #eff6ff; }
     .search-item small { display: block; color: #64748b; font-size: 11px; margin-top: 2px; }
@@ -91,6 +90,7 @@
       .navbar { flex-wrap: wrap; height: auto; }
       .search-box { order: 3; flex-basis: 100%; max-width: 100%; }
       .mobile-tabs { display: flex; }
+       body.hide-fab .fab-btn { display: none !important; }
       .main-container { top: 138px; flex-direction: column; }
       .sidebar, .map-area { width: 100%; height: 50%; border-right: none; border-bottom: 2px solid #cbd5e1; }
       .main-container.m-map .sidebar { display: none; }
@@ -103,22 +103,21 @@
 </head>
 <body>
   <header class="navbar">
-    <div class="brand">🚦 รายงานจุดเสี่ยงจราจร</div>
+    <div class="brand">🚦 รายงานสภาพจราจรและสภาพถนน
+    </div>
         <div class="search-box">
       <span>🔍</span>
-<input type="text" id="searchInput" placeholder="ค้นหาสถานที่บนแผนที่หรือจุดเสี่ยง..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
+<input type="text" id="searchInput" placeholder="ค้นหาจุดเสี่ยงหรือสถานที่บนแผนที่..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
       <div class="search-results" id="searchResults"></div>
     </div>
 <button class="gps-btn" id="gpsBtn" onclick="requestGPS()"><span id="gpsText">เปิดตำแหน่ง</span></button>
   </header>
-
 
   <div class="mobile-tabs">
     <button class="tab-btn active" onclick="setView('map', this)">🗺️ แผนที่</button>
     <button class="tab-btn" onclick="setView('split', this)">📱 แสดงคู่กัน</button>
     <button class="tab-btn" onclick="setView('list', this)">📋 รายการ</button>
   </div>
-
 
   <div class="main-container m-map" id="mainContainer">
     <aside class="sidebar">
@@ -136,7 +135,6 @@
         <main class="map-area">
       <div id="map" style="width: 100%; height: 100%; z-index: 1;"></div>
 
-
       <div class="pin-popup" id="pinPopup">
         <div class="popup-head"><span id="popTitle">รายละเอียด</span><button class="close-btn" onclick="closePopup()">✕</button></div>
         <img id="popImg" class="popup-img" src="">
@@ -149,8 +147,7 @@
       </div>
     </main>
   </div>
-  <button class="fab-btn" onclick="openModal('reportModal')">📢 รายงานจุดเสี่ยง</button>
-
+  <button class="fab-btn" onclick="openModal('reportModal')">📢 รายงานพื้นที่เสี่ยง</button>
 
   <div class="modal active" id="gpsModal">
     <div class="modal-box" style="text-align:center;">
@@ -163,7 +160,6 @@
       </div>
     </div>
   </div>
-
 
   <div class="modal" id="reportModal">
     <div class="modal-box">
@@ -206,12 +202,10 @@
    <script>
     const SHEET_URL = "https://script.google.com/macros/s/AKfycbw4ZdLbcosFd92F6kQZwCjQJJ5w08xfA-6VupEK0ygl9XT6QTtHlY7OgeYTEs770H9T/exec";
 
-
     let devId = localStorage.getItem('dev_id') || ('d_' + Math.random().toString(36).substr(2, 9));
     localStorage.setItem('dev_id', devId);
     let uLat = 13.7563, uLng = 100.5018, selRad = 9999, imgData = "";
     let reports = [], map, searchMarker = null;
-
 
         // 1. แก้ไขฟังก์ชัน initMap() เดิมให้รับผลลัพธ์การค้นหาจาก Longdo Map ได้
     function initMap() {
@@ -221,7 +215,6 @@
       map.zoom(12, true);
       setTimeout(() => { if (map) map.resize(); }, 300); // 👈 เพิ่มบรรทัดนี้กันแผนที่แหว่งตอนเปิดโหมดแผนที่ก่อน
 
-
             // แตะหรือคลิกบนแผนที่เพื่อย้ายจุดตำแหน่งปัจจุบันของตัวเองได้ทันที
       map.Event.bind('click', function() {
         const clickLoc = map.location(longdo.LocationMode.Pointer);
@@ -229,7 +222,6 @@
           updateUserPosition(clickLoc.lat, clickLoc.lon, "ตำแหน่งที่เลือก");
         }
       });
-
 
       // รับผลลัพธ์การค้นหาสถานที่จาก Longdo Map
       map.Event.bind('search', function(result) {
@@ -256,10 +248,8 @@
         });
       });
 
-
       loadData();
     }
-
 
     // 2. เพิ่มฟังก์ชัน handleSearch() ต่อจาก initMap() เพื่อค้นหาทั้งรายการจุดเสี่ยงและสถานที่บนแผนที่
         let searchTimer;
@@ -278,7 +268,6 @@
       }, 300);
     }
 
-
     // ซ่อนกล่องค้นหาเมื่อคลิกพื้นที่อื่น
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.search-box')) {
@@ -286,11 +275,11 @@
       }
     });
 
-
     function setView(m, b) {
       document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
       const c = document.getElementById('mainContainer'); c.classList.remove('m-map', 'm-list');
       if (m === 'map') c.classList.add('m-map'); if (m === 'list') c.classList.add('m-list');
+      document.body.classList.toggle('hide-fab', m === 'list');
       if (map) map.resize();
     }
     function setRadius(km, b) {
@@ -316,7 +305,6 @@
         if (typeof searchMarker !== 'undefined' && searchMarker) map.Overlays.add(searchMarker);
       }
 
-
       const arr = reports.map(r => {
         const latVal = Number(r.lat);
         const lngVal = Number(r.lng);
@@ -326,13 +314,11 @@
       .filter(r => (selRad >= 9999 || r.d <= selRad))
       .sort((a, b) => a.d - b.d);
 
-
       document.getElementById('countBadge').innerText = `${arr.length} รายการ`;
-      if (!arr.length) {
-        list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก</div>`;
-        return;
+      if (!arr.length) { 
+        list.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;">ไม่พบจุดเสี่ยงในรัศมีที่เลือก</div>`; 
+        return; 
       }
-
 
       arr.forEach(r => {
         const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
@@ -345,7 +331,6 @@
           <button class="vote-btn ${voted?'voted':''}" onclick="vote('${r.id}')" ${voted?'disabled':''}>${voted?'✓ โหวตแล้ว':'👍 สิ้นสุดเหตุการณ์'}</button></div>
         </div></div>`;
 
-
         if (map && r.lat && r.lng) {
           const marker = new longdo.Marker({ lon: r.lng, lat: r.lat }, {
             title: r.place,
@@ -355,7 +340,6 @@
         }
       });
     }
-
 
     async function loadData() {
       if (!SHEET_URL || !SHEET_URL.startsWith("http")) return;
@@ -368,11 +352,10 @@
           reports = [...localOnly, ...serverData];
           renderAll();
         }
-      } catch (e) {
-        console.log("รอการดึงข้อมูลจากชีต:", e);
+      } catch (e) { 
+        console.log("รอการดึงข้อมูลจากชีต:", e); 
       }
     }
-
 
     function vote(id) {
       const idx = reports.findIndex(r => String(r.id) === String(id)); if (idx === -1) return;
@@ -384,6 +367,28 @@
     }
     function openPop(id) {
       const r = reports.find(x => String(x.id) === String(id)); if (!r) return;
+
+      const isPhoneView = window.matchMedia("(max-width: 768px)").matches || (screen.width <= 500 && !/iPad/i.test(navigator.userAgent));
+
+      if (isPhoneView) {
+        const c = document.getElementById('mainContainer');
+        const wasList = c && c.classList.contains('m-list');
+        
+        if (wasList) {
+          const mapTab = document.querySelector('.tab-btn');
+          if (mapTab) setView('map', mapTab);
+        }
+
+        if (map) { 
+          setTimeout(() => {
+            map.resize();
+            map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); 
+            map.zoom(16, true); 
+          }, wasList ? 300 : 50);
+        }
+        return;
+      }
+
       const st = getStyle(r.type), lbl = r.sub ? `${r.type} (${r.sub})` : r.type;
       if (map) { map.location({ lon: Number(r.lng), lat: Number(r.lat) }, true); map.zoom(15, true); }
       document.getElementById('popImg').src = r.img;
@@ -393,11 +398,11 @@
       document.getElementById('popMeta').innerText = `👤 โดย: ${r.rep} | 🕒 ${r.dt} | โหวตจบ: ${(r.votes||[]).length}/10`;
       document.getElementById('pinPopup').classList.add('active');
     }
+
     function closePopup() { document.getElementById('pinPopup').classList.remove('active'); }
     function openModal(id) { document.getElementById(id).classList.add('active'); }
     function closeModal(id) { document.getElementById(id).classList.remove('active'); }
     let myLocationMarker = null;
-
 
     function updateUserPosition(lat, lng, labelText) {
       uLat = lat;
@@ -407,11 +412,9 @@
       btn.className = "gps-btn active";
       txt.innerText = labelText;
 
-
       if (map) {
         map.location({ lon: uLng, lat: uLat }, true);
         map.zoom(14, true);
-
 
         if (myLocationMarker) map.Overlays.remove(myLocationMarker);
         myLocationMarker = new longdo.Marker({ lon: uLng, lat: uLat }, {
@@ -426,49 +429,37 @@
       renderAll();
     }
 
-
-       function showGpsGuide() {
+      function showGpsGuide(err) {
       const btn = document.getElementById('gpsBtn');
       const txt = document.getElementById('gpsText');
       btn.className = "gps-btn denied";
       txt.innerText = "🔄 ค้นหาตำแหน่งอีกครั้ง";
-      alert("⚠️ เบราว์เซอร์นี้ไม่รองรับหรือจำกัดการดึงตำแหน่ง GPS\n\nแนะนำวิธีใช้งาน:\n1. กดเปิด GPS เองบนอุปกรณ์ของคุณ\n2. กดเปิดใน Chrome หรือ Safari ของเครื่องเพื่อใช้งาน GPS\n3. พิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งของคุณ");
+
+      const reason = err ? ` (รหัส: ${err.code} - ${err.message})` : "";
+      alert("⚠️ ไม่สามารถดึงตำแหน่ง GPS ได้" + reason + "\n\nแนะนำวิธีแก้ไข:\n1. แตะรูปไอคอนตั้งค่า/กุญแจ ด้านซ้ายของช่องพิมพ์ชื่อเว็บด้านบน > สิทธิ์ > เปิด 'ตำแหน่ง'\n2. ตรวจสอบว่าเปิด 'ตำแหน่ง (Location)' บนมือถือแล้ว\n3. หรือแตะลงบนแผนที่เพื่อเลือกตำแหน่งเองครับ");
     }
-
-
-    let savedGpsLat = null, savedGpsLng = null;
-
 
     function requestGPS() {
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
 
-
       if (!("geolocation" in navigator)) {
-        showGpsGuide("UNAVAILABLE");
+        showGpsGuide();
         return;
       }
 
-
       navigator.geolocation.getCurrentPosition(
         (p) => {
-          savedGpsLat = p.coords.latitude;
-          savedGpsLng = p.coords.longitude;
-          updateUserPosition(savedGpsLat, savedGpsLng, "ตำแหน่งปัจจุบัน");
+          updateUserPosition(p.coords.latitude, p.coords.longitude, "ตำแหน่งปัจจุบัน");
         },
         (err) => {
-          if (savedGpsLat !== null && savedGpsLng !== null) {
-            updateUserPosition(savedGpsLat, savedGpsLng, "ตำแหน่งปัจจุบัน");
-          } else {
-            showGpsGuide(err.code === 1 ? "DENIED" : "TIMEOUT");
-          }
+          showGpsGuide(err);
         },
-        { timeout: 10000, maximumAge: 60000 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
 
-
-        function previewImg(e) {
+    function previewImg(e) {
       const f = e.target.files.item(0), prev = document.getElementById('imgPrev');
       if (!f) return;
       const rd = new FileReader();
@@ -488,19 +479,16 @@
     }
        let isSubmitting = false; // ตัวแปรป้องกันการกดส่งซ้ำ
 
-
     function submitReport(e) {
-      e.preventDefault();
+      e.preventDefault(); 
       if (isSubmitting) return; // ถ้ากำลังส่งอยู่ ห้ามกดซ้ำ
       if (!imgData) return alert("กรุณาเลือกรูปภาพสถานการณ์จริงก่อนกดส่งครับ");
-
 
       isSubmitting = true;
       const submitBtn = e.target.querySelector('button[type="submit"]');
       const oldBtnText = submitBtn.innerText;
       submitBtn.innerText = "⏳ กำลังบันทึก...";
       submitBtn.disabled = true;
-
 
       let pinLat = uLat, pinLng = uLng;
       if (map && typeof map.location === 'function') {
@@ -511,7 +499,6 @@
         }
       }
 
-
       const t = document.getElementById('repType').value, now = new Date();
       const newObj = {
         id: Date.now(), rep: document.getElementById('repName').value.trim(), place: document.getElementById('repPlace').value.trim(),
@@ -521,14 +508,12 @@
         img: imgData, lat: pinLat, lng: pinLng, px: 50, py: 50, votes: []
       };
 
-
       reports.unshift(newObj);
 
-
-      fetch(SHEET_URL, {
-        method: "POST",
+      fetch(SHEET_URL, { 
+        method: "POST", 
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "add", data: newObj })
+        body: JSON.stringify({ action: "add", data: newObj }) 
       })
       .finally(() => {
         isSubmitting = false;
@@ -536,13 +521,11 @@
         submitBtn.disabled = false;
       });
 
-
-      if (typeof searchMarker !== 'undefined' && searchMarker && map) {
-        map.Overlays.remove(searchMarker); searchMarker = null;
+      if (typeof searchMarker !== 'undefined' && searchMarker && map) { 
+        map.Overlays.remove(searchMarker); searchMarker = null; 
       }
 
-
-      e.target.reset(); imgData = ""; document.getElementById('imgPrev').style.display = 'none'; closeModal('reportModal');
+      e.target.reset(); imgData = ""; document.getElementById('imgPrev').style.display = 'none'; closeModal('reportModal'); 
       selRad = 9999;
       document.querySelectorAll('.radius-btn').forEach((btn, idx) => btn.classList.toggle('active', idx === 3));
       renderAll();
