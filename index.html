@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
-    const APP_VERSION = "2.6";
+    const APP_VERSION = "2.7";
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('v') !== APP_VERSION) {
       urlParams.set('v', APP_VERSION);
@@ -435,16 +435,7 @@
       btn.className = "gps-btn denied";
       txt.innerText = "🔄 ค้นหาตำแหน่งอีกครั้ง";
 
-      // ถ้าเป็นมือถือ Android และไม่ได้เปิดอยู่ใน Chrome ให้สั่งดีดไปเปิดใน Chrome อัตโนมัติ
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      const isChrome = /Chrome/i.test(navigator.userAgent) && !/Edge|Edg|OPR|SamsungBrowser|VivoBrowser/i.test(navigator.userAgent);
-
-      if (isAndroid && !isChrome) {
-        window.location.href = "intent://" + window.location.host + window.location.pathname + window.location.search + "#Intent;scheme=https;package=com.android.chrome;end";
-        return;
-      }
-
-      alert("⚠️ เบราว์เซอร์นี้จำกัดการเข้าถึงตำแหน่ง GPS\n\nแนะนำวิธีใช้งาน\n1. กดเปิด GPS บนอุปกรณ์ของคุณเอง\n2. เปิดเว็บไซต์นี้บน Chrome หรือ Safari ของคุณเพื่อใช้งาน GPS\n3. พิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งของคุณ");
+      alert("⚠️ ไม่สามารถดึงตำแหน่ง GPS ได้ในขณะนี้\n\nแนะนำวิธีแก้ไข:\n1. ตรวจสอบว่าเปิด 'ตำแหน่ง (Location)' บนมือถือและอนุญาตสิทธิ์ให้ Chrome แล้ว\n2. หากอยู่ในอาคารอับสัญญาณ ลองกดปุ่ม '🔄 ค้นหาตำแหน่งอีกครั้ง'\n3. หรือพิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งเองครับ");
     }
 
     let savedGpsLat = null, savedGpsLng = null;
