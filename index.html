@@ -429,14 +429,16 @@
       renderAll();
     }
 
-    function showGpsGuide() {
+      function showGpsGuide(err) {
       const btn = document.getElementById('gpsBtn');
       const txt = document.getElementById('gpsText');
       btn.className = "gps-btn denied";
       txt.innerText = "🔄 ค้นหาตำแหน่งอีกครั้ง";
 
-      alert("⚠️ ไม่สามารถดึงตำแหน่ง GPS ได้ในขณะนี้\n\nแนะนำวิธีแก้ไข:\n1. ตรวจสอบว่าเปิด 'ตำแหน่ง (Location)' บนมือถือและอนุญาตสิทธิ์ให้ Chrome แล้ว\n2. หากอยู่ในอาคารอับสัญญาณ ลองกดปุ่ม '🔄 ค้นหาตำแหน่งอีกครั้ง'\n3. หรือพิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งเองครับ");
+      const reason = err ? ` (รหัส: ${err.code} - ${err.message})` : "";
+      alert("⚠️ ไม่สามารถดึงตำแหน่ง GPS ได้" + reason + "\n\nแนะนำวิธีแก้ไข:\n1. แตะรูปไอคอนตั้งค่า/กุญแจ ด้านซ้ายของช่องพิมพ์ชื่อเว็บด้านบน > สิทธิ์ > เปิด 'ตำแหน่ง'\n2. ตรวจสอบว่าเปิด 'ตำแหน่ง (Location)' บนมือถือแล้ว\n3. หรือแตะลงบนแผนที่เพื่อเลือกตำแหน่งเองครับ");
     }
+
     function requestGPS() {
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
@@ -451,9 +453,9 @@
           updateUserPosition(p.coords.latitude, p.coords.longitude, "ตำแหน่งปัจจุบัน");
         },
         (err) => {
-          showGpsGuide();
+          showGpsGuide(err);
         },
-        { timeout: 10000 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
 
