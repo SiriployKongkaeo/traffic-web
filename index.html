@@ -11,13 +11,15 @@
     const ua = navigator.userAgent;
 
     if (/Android/i.test(ua)) {
-      const targetChrome = "intent://" + window.location.host + window.location.pathname + "?v=" + APP_VERSION + "#Intent;scheme=https;package=com.android.chrome;end";
+      const targetChrome = "intent://" + window.location.host + window.location.pathname + window.location.search + "#Intent;scheme=https;package=com.android.chrome;end";
       
       if (/Line|Instagram/i.test(ua)) {
-        window.location.href = targetChrome;
+        window.location.href = targetChrome; 
+        return;
       } else if (/FBAN|FBAV|Messenger/i.test(ua)) {
         if (confirm("🚦 ระบบรายงานจุดเสี่ยงจราจร\n\nเพื่อใช้งานตำแหน่ง GPS ได้อย่างแม่นยำ ระบบจะพาคุณไปเปิดหน้าเว็บนี้ในแอป Google Chrome\n\n👉 กด 'ตกลง' แล้วกด 'เปิด (Open)' ในหน้าถัดไปได้เลยครับ")) {
           window.location.href = targetChrome;
+        return;
         }
       } else {
         const urlParams = new URLSearchParams(window.location.search);
