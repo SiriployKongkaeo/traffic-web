@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
-    const APP_VERSION = "2.7";
+    const APP_VERSION = "2.8";
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('v') !== APP_VERSION) {
       urlParams.set('v', APP_VERSION);
@@ -438,14 +438,14 @@
       alert("⚠️ ไม่สามารถดึงตำแหน่ง GPS ได้ในขณะนี้\n\nแนะนำวิธีแก้ไข:\n1. ตรวจสอบว่าเปิด 'ตำแหน่ง (Location)' บนมือถือและอนุญาตสิทธิ์ให้ Chrome แล้ว\n2. หากอยู่ในอาคารอับสัญญาณ ลองกดปุ่ม '🔄 ค้นหาตำแหน่งอีกครั้ง'\n3. หรือพิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งเองครับ");
     }
 
-    let savedGpsLat = null, savedGpsLng = null;
+        let savedGpsLat = null, savedGpsLng = null;
 
     function requestGPS() {
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
 
       if (!("geolocation" in navigator)) {
-        showGpsGuide("UNAVAILABLE");
+        showGpsGuide();
         return;
       }
 
@@ -459,14 +459,13 @@
           if (savedGpsLat !== null && savedGpsLng !== null) {
             updateUserPosition(savedGpsLat, savedGpsLng, "ตำแหน่งปัจจุบัน");
           } else {
-            showGpsGuide(err.code === 1 ? "DENIED" : "TIMEOUT");
+            showGpsGuide();
           }
         },
         { timeout: 10000, maximumAge: 60000 }
       );
     }
-
-        function previewImg(e) {
+    function previewImg(e) {
       const f = e.target.files.item(0), prev = document.getElementById('imgPrev');
       if (!f) return;
       const rd = new FileReader();
