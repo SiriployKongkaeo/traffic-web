@@ -438,33 +438,41 @@
       alert("⚠️ ไม่สามารถดึงตำแหน่ง GPS ได้ในขณะนี้\n\nแนะนำวิธีแก้ไข:\n1. ตรวจสอบว่าเปิด 'ตำแหน่ง (Location)' บนมือถือและอนุญาตสิทธิ์ให้ Chrome แล้ว\n2. หากอยู่ในอาคารอับสัญญาณ ลองกดปุ่ม '🔄 ค้นหาตำแหน่งอีกครั้ง'\n3. หรือพิมพ์ชื่อสถานที่ในช่องค้นหาด้านบน แล้ว 'แตะลงบนแผนที่' เพื่อเลือกตำแหน่งเองครับ");
     }
 
-        let savedGpsLat = null, savedGpsLng = null;
+       let savedGpsLat = null, savedGpsLng = null;
+    let isLocating = false; // ป้องกันคำสั่งขอ GPS ทำงานซ้อนกันจนเบราว์เซอร์ตัดทิ้ง
 
     function requestGPS() {
+      if (isLocating) return; // ถ้ากำลังค้นหาอยู่ ห้ามเรียกซ้ำซ้อน
+      isLocating = true;
+
       const txt = document.getElementById('gpsText');
       txt.innerText = "⏳ กำลังค้นหา...";
 
       if (!("geolocation" in navigator)) {
+        isLocating = false;
         showGpsGuide();
         return;
       }
 
       navigator.geolocation.getCurrentPosition(
         (p) => {
+          isLocating = false;
           savedGpsLat = p.coords.latitude;
           savedGpsLng = p.coords.longitude;
           updateUserPosition(savedGpsLat, savedGpsLng, "ตำแหน่งปัจจุบัน");
         },
         (err) => {
+          isLocating = false;
           if (savedGpsLat !== null && savedGpsLng !== null) {
             updateUserPosition(savedGpsLat, savedGpsLng, "ตำแหน่งปัจจุบัน");
           } else {
             showGpsGuide();
           }
         },
-        { timeout: 10000, maximumAge: 60000 }
+        { timeout: 15000, maximumAge: 0 } // ขยายเวลาเป็น 15 วิ และบังคับจับพิกัดใหม่สดๆ เสมอเมื่อกดปุ่ม
       );
     }
+
     function previewImg(e) {
       const f = e.target.files.item(0), prev = document.getElementById('imgPrev');
       if (!f) return;
