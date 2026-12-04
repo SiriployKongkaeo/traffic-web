@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
-    const APP_VERSION = "2.9";
+    const APP_VERSION = "3.6";
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('v') !== APP_VERSION) {
       urlParams.set('v', APP_VERSION);
@@ -17,7 +17,7 @@
   <title>ระบบรายงานสภาพจราจรและสภาพถนน</title> <script src="https://api.longdo.com/map/?key=77f4345df6322238f559add61576d416"></script>
 
   <style>
-    { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+    *{ box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
     body, html { height: 100dvh; width: 100%; overflow: hidden; background: #f1f5f9; color: #1e293b; display: flex; flex-direction: column; }
     .navbar { position: relative; width: 100%; min-height: 60px; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; z-index: 100; gap: 8px; flex-shrink: 0; }
     .brand { font-size: 16px; font-weight: bold; white-space: nowrap; }
@@ -86,9 +86,9 @@
     .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
     .btn-sec { flex: 1; padding: 11px; background: #e2e8f0; color: #475569; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
     .btn-pri { flex: 1; padding: 11px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
-       @media (max-width: 768px) {
+    @media (max-width: 768px) {
       .navbar { flex-wrap: wrap; padding: 8px 12px; }
-      .brand { font-size: 14px; max-width: calc(100% - 115px); overflow: hidden; text-overflow: ellipsis; }
+      .brand { font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       .search-box { order: 3; flex-basis: 100%; max-width: 100%; }
       .mobile-tabs { display: flex; }
       body.hide-fab .fab-btn { display: none !important; }
