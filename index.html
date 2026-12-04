@@ -103,11 +103,11 @@
 </head>
 <body>
   <header class="navbar">
-    <div class="brand">🚦 รายงานสภาพจราจรและสภาพถนน
+    <div class="brand">🚦รายงานสภาพจราจรและสภาพถนน
     </div>
         <div class="search-box">
       <span>🔍</span>
-<input type="text" id="searchInput" placeholder="ค้นหาจุดเสี่ยงหรือสถานที่บนแผนที่..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
+<input type="text" id="searchInput" placeholder="ค้นหาชื่อจุดเสี่ยงบนแผนที่..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearch(this.value); }">
       <div class="search-results" id="searchResults"></div>
     </div>
 <button class="gps-btn" id="gpsBtn" onclick="requestGPS()"><span id="gpsText">เปิดตำแหน่ง</span></button>
@@ -475,7 +475,7 @@
             clearTimeout(fallbackTimer);
             navigator.geolocation.clearWatch(gpsWatchId);
             gpsWatchId = null;
-            updateUserPosition(p.coords.latitude, p.coords.longitude, "ตำแหน่งปัจจุบัน");
+            updateUserPosition(p.coords.latitude, p.coords.longitude, "GPS");
           }
         },
         (err) => {
